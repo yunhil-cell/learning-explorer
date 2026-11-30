@@ -445,115 +445,219 @@
       transform: scale(1.06);
     }
 
-    /* 위젯별 스타일 */
+    /* 위젯 공용 소형 설정/보조 버튼 */
+    .tk-gear-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      color: #64748B;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+    .tk-gear-btn:hover {
+      background: #F1F5F9;
+      color: #0F172A;
+    }
+    .tk-gear-btn.active {
+      background: #EFF6FF;
+      border-color: #93C5FD;
+      color: #2563EB;
+    }
+
+    /* 1. 디지털 시계 */
     .tk-clock-wrap {
       width: 100%;
       height: 100%;
-      background: #0B1120;
+      background: linear-gradient(160deg, #0F172A 0%, #1E293B 100%);
       color: #F8FAFC;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 14px;
       text-align: center;
     }
     .tk-clock-time {
       font-size: clamp(24px, min(18cqw, 38cqh), 240px);
-      font-weight: bold;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: 2px;
       line-height: 1.1;
     }
     .tk-clock-date {
-      font-size: clamp(14px, min(5.5cqw, 12cqh), 54px);
+      font-size: clamp(13px, min(5cqw, 11cqh), 48px);
       color: #94A3B8;
       margin-top: 8px;
+      letter-spacing: 0.5px;
     }
 
+    /* 2. 타이머 & 스톱워치 */
     .tk-timer-wrap {
       width: 100%;
       height: 100%;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 10px;
+      padding: 10px 12px;
       background: #FFFFFF;
+      gap: 8px;
+    }
+    .tk-timer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tk-timer-tabs {
+      display: flex;
+      background: #F1F5F9;
+      padding: 3px;
+      border-radius: 9px;
+      gap: 3px;
+      flex: 1;
+    }
+    .tk-timer-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #64748B;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.78em;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tk-timer-tab.active {
+      background: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+    .tk-timer-drawer {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
     }
     .tk-timer-display {
       flex: 1;
+      min-height: 0;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: clamp(24px, min(17cqw, 36cqh), 210px);
-      font-weight: bold;
+      font-size: clamp(26px, min(19cqw, 38cqh), 210px);
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: #0F172A;
-      background: #F1F5F9;
-      border-radius: 10px;
-      margin-bottom: 8px;
-      padding: 6px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 8px 12px;
+      position: relative;
+      overflow: hidden;
     }
     .tk-timer-display > span {
       display: inline-flex;
       align-items: baseline;
     }
     .tk-timer-ms {
-      font-size: 0.52em;
-      color: #475569;
-      margin-left: 2px;
+      font-size: 0.48em;
+      color: #64748B;
+      margin-left: 3px;
     }
     .tk-timer-display.ended {
-      background: #FEE2E2;
+      background: #FEF2F2;
+      border-color: #FECACA;
       color: #DC2626;
+    }
+    .tk-timer-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 6px;
+      background: #E2E8F0;
+    }
+    .tk-timer-progress-bar {
+      height: 100%;
+      width: 100%;
+      background: #2563EB;
+      transition: width 0.12s linear, background-color 0.25s ease;
     }
     .tk-btn-row {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: wrap;
       justify-content: center;
+      flex-shrink: 0;
     }
     .tk-mini-btn {
       border: 1px solid #CBD5E1;
-      background: #F8FAFC;
-      color: #1E293B;
-      border-radius: 6px;
-      padding: 5px 9px;
-      font-size: 0.8em;
-      font-weight: bold;
+      background: #FFFFFF;
+      color: #334155;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.78em;
+      font-weight: 700;
       cursor: pointer;
+      transition: 0.15s;
+    }
+    .tk-mini-btn:hover {
+      background: #F1F5F9;
+      border-color: #94A3B8;
     }
     .tk-mini-btn.primary {
-      background: #3B82F6;
-      border-color: #3B82F6;
-      color: white;
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+    .tk-mini-btn.primary:hover {
+      background: #1D4ED8;
     }
     .tk-mini-btn.danger {
       background: #EF4444;
       border-color: #EF4444;
-      color: white;
+      color: #FFFFFF;
     }
     .tk-mini-btn.warn {
       background: #F59E0B;
       border-color: #F59E0B;
-      color: #1E293B;
+      color: #FFFFFF;
     }
 
+    /* 3. 포스트잇 메모 */
     .tk-memo-toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 5px 8px;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      padding: 6px 10px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
       gap: 6px;
       flex-shrink: 0;
     }
     .tk-color-dot {
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      border: 1px solid rgba(0, 0, 0, 0.25);
+      border: 1.5px solid rgba(15, 23, 42, 0.2);
       cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .tk-color-dot:hover {
+      transform: scale(1.15);
     }
     .tk-memo-area {
       flex: 1;
@@ -562,28 +666,61 @@
       outline: none;
       resize: none;
       background: transparent;
-      padding: 12px;
+      padding: 14px;
       color: #0F172A;
-      font-weight: bold;
-      line-height: 1.45;
+      font-weight: 700;
+      line-height: 1.5;
     }
 
+    /* 4. 디데이 */
     .tk-dday-wrap {
       width: 100%;
       height: 100%;
-      padding: 12px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      position: relative;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    }
+    .tk-dday-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
     }
     .tk-dday-num {
-      font-size: clamp(24px, 20cqw, 72px);
-      font-weight: bold;
-      color: #059669;
-      text-align: center;
-      line-height: 1.1;
+      font-size: clamp(28px, min(22cqw, 40cqh), 96px);
+      font-weight: 700;
+      color: #0F766E;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .tk-dday-label {
+      font-size: clamp(14px, min(6cqw, 13cqh), 32px);
+      font-weight: 700;
+      color: #1E293B;
+      word-break: keep-all;
+    }
+    .tk-dday-date {
+      font-size: 0.76em;
+      color: #64748B;
     }
 
+    /* 5. 체크리스트 */
+    .tk-check-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-bottom: 1px solid #E2E8F0;
+      gap: 6px;
+      background: #F8FAFC;
+      flex-shrink: 0;
+    }
     .tk-check-list {
       flex: 1;
       overflow-y: auto;
@@ -591,43 +728,70 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      background: #FFFFFF;
     }
     .tk-check-item {
       display: flex;
       align-items: center;
       gap: 8px;
       background: #F8FAFC;
-      padding: 6px 8px;
-      border-radius: 8px;
+      padding: 7px 9px;
+      border-radius: 10px;
       border: 1px solid #E2E8F0;
-      font-size: 0.9em;
+      font-size: 0.88em;
+      transition: 0.15s;
+    }
+    .tk-check-item.done {
+      background: #F1F5F9;
+      opacity: 0.75;
     }
     .tk-check-item.done span {
       text-decoration: line-through;
       color: #94A3B8;
     }
+    .tk-check-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #94A3B8;
+      background: #FFFFFF;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+    .tk-check-box.checked {
+      background: #10B981;
+      border-color: #10B981;
+    }
 
+    /* 6. 3D 도트 주사위 */
     .tk-dice-wrap {
       width: 100%;
       height: 100%;
-      padding: 10px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      background: #F8FAFC;
     }
     .tk-dice-grid {
       flex: 1;
       width: 100%;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
       justify-content: center;
       align-content: center;
       overflow-y: auto;
-      padding: 4px;
+      padding: 6px;
     }
     @keyframes diceBounce3D {
       0%   { transform: translateY(0) scale(1); }
@@ -654,18 +818,26 @@
       position: absolute;
       inset: 0;
       background: #FFFFFF;
-      color: #0F172A;
-      border: 2px solid #94A3B8;
-      border-radius: 10px;
-      box-shadow: inset 0 0 8px rgba(15, 23, 42, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: bold;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 12px;
+      box-shadow: inset 0 0 10px rgba(15, 23, 42, 0.08);
+      padding: 16%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      place-items: center;
       backface-visibility: visible;
     }
+    .tk-pip {
+      border-radius: 50%;
+      background: #1E293B;
+      display: block;
+    }
+    .tk-pip.red {
+      background: #DC2626;
+    }
 
-    /* 판서/문서 위젯 */
+    /* 7. 판서 에디터 */
     .tk-board-wrap {
       width: 100%;
       height: 100%;
@@ -674,46 +846,47 @@
       background: #FFFFFF;
     }
     .tk-board-wrap.chalk-mode {
-      background: #143D2B;
-      border: 4px solid #78350F;
+      background: #13382C;
     }
     .tk-board-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 5px;
-      padding: 6px 8px;
-      background: #F1F5F9;
-      border-bottom: 1px solid #CBD5E1;
+      padding: 7px 10px;
+      background: #F8FAFC;
+      border-bottom: 1px solid #E2E8F0;
       flex-shrink: 0;
     }
     .tk-board-select {
-      padding: 3px 6px;
+      padding: 4px 8px;
       border: 1px solid #CBD5E1;
-      border-radius: 5px;
+      border-radius: 7px;
       background: #FFFFFF;
       color: #1E293B;
       font-size: 0.78em;
-      font-weight: bold;
+      font-weight: 700;
       cursor: pointer;
     }
     .tk-board-btn {
       border: 1px solid #CBD5E1;
       background: #FFFFFF;
-      color: #1E293B;
-      border-radius: 5px;
-      padding: 3px 8px;
+      color: #334155;
+      border-radius: 7px;
+      padding: 4px 9px;
       font-size: 0.78em;
-      font-weight: bold;
+      font-weight: 700;
       cursor: pointer;
+      transition: 0.15s;
     }
     .tk-board-btn:hover {
-      background: #E2E8F0;
+      background: #F1F5F9;
+      border-color: #94A3B8;
     }
     .tk-board-editor {
       flex: 1;
       width: 100%;
-      padding: 14px;
+      padding: 16px;
       outline: none;
       overflow-y: auto;
       color: #1E293B;
@@ -724,7 +897,7 @@
       user-select: text;
     }
     .tk-board-wrap.chalk-mode .tk-board-editor {
-      color: #FFFFFF;
+      color: #F8FAFC;
     }
     .tk-board-editor * {
       font-family: 'Nanum Gothic Coding', 'D2Coding', monospace !important;

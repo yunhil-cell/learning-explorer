@@ -17,7 +17,7 @@ function updateClockWidgets() {
   const m = String(now.getMinutes()).padStart(2, '0');
   const s = String(now.getSeconds()).padStart(2, '0');
   const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const dateStr = `${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
+  const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
 
   toolkitState.widgets.filter(w => w.type === 'clock').forEach(w => {
     const tEl = document.getElementById('clk_time_' + w.id);
@@ -28,8 +28,15 @@ function updateClockWidgets() {
 }
 
 // ==========================================
-// [2] 타이머 & 스톱워치 (밀리세컨드 단위 지원)
+// [2] 타이머 & 스톱워치 (초/게이지 분리 + 설정 서랍)
 // ==========================================
+function formatSecDisplay(ms) {
+  const totalSec = Math.ceil(Math.max(0, ms) / 1000);
+  const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const ss = String(totalSec % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
 function formatMsDisplay(ms) {
   const safeMs = Math.max(0, Math.floor(ms));
   const totalSec = Math.floor(safeMs / 1000);
@@ -37,6 +44,13 @@ function formatMsDisplay(ms) {
   const ss = String(totalSec % 60).padStart(2, '0');
   const cs = String(Math.floor((safeMs % 1000) / 10)).padStart(2, '0');
   return `${mm}:${ss}<span class="tk-timer-ms">.${cs}</span>`;
+}
+
+function getTimerBarState(remainMs, totalSec) {
+  const totalMs = Math.max(1000, (Number(totalSec) || 300) * 1000);
+  const pct = Math.max(0, Math.min(100, (remainMs / totalMs) * 100));
+  const color = remainMs <= 10000 ? '#EF4444' : (remainMs <= 30000 ? '#F59E0B' : '#2563EB');
+  return { pct, color };
 }
 
 function renderTimerBody(w, body) {
@@ -52,41 +66,65 @@ function renderTimerBody(w, body) {
   }
   const rt = timerRuntime[w.id];
   const isTimer = w.data.mode !== 'stopwatch';
-  const displayMs = isTimer ? rt.remainMs : rt.elapsedMs;
   const curTotal = Number(w.data.totalSec) || 300;
   const curMin = Math.floor(curTotal / 60);
   const curSec = curTotal % 60;
+  const bar = getTimerBarState(rt.remainMs, curTotal);
+  const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
 
   body.innerHTML = `
     <div class="tk-timer-wrap">
-      <div class="tk-btn-row" style="margin-bottom:6px;">
-        <button class="tk-mini-btn ${isTimer ? 'primary' : ''}" onclick="switchTimerMode('${w.id}', 'timer')">타이머</button>
-        <button class="tk-mini-btn ${!isTimer ? 'primary' : ''}" onclick="switchTimerMode('${w.id}', 'stopwatch')">스톱워치</button>
-      </div>
-      <div id="tm_disp_${w.id}" class="tk-timer-display ${rt.ended ? 'ended' : ''}"><span>${formatMsDisplay(displayMs)}</span></div>
-      ${isTimer ? `
-        <div class="tk-btn-row" style="margin-bottom:5px; align-items:center;">
-          <input id="tm_min_${w.id}" type="number" min="0" max="99" value="${curMin}"
-            style="width:48px; padding:3px 4px; border:1px solid #CBD5E1; border-radius:5px; text-align:center; font-weight:bold; font-size:0.8em;">
-          <span style="font-size:0.78em; font-weight:bold;">분</span>
-          <input id="tm_sec_${w.id}" type="number" min="0" max="59" value="${curSec}"
-            style="width:48px; padding:3px 4px; border:1px solid #CBD5E1; border-radius:5px; text-align:center; font-weight:bold; font-size:0.8em;">
-          <span style="font-size:0.78em; font-weight:bold;">초</span>
-          <button class="tk-mini-btn primary" onclick="applyCustomTimer('${w.id}')">설정</button>
+      <div class="tk-timer-top">
+        <div class="tk-timer-tabs">
+          <button class="tk-timer-tab ${isTimer ? 'active' : ''}" onclick="switchTimerMode('${w.id}', 'timer')">타이머</button>
+          <button class="tk-timer-tab ${!isTimer ? 'active' : ''}" onclick="switchTimerMode('${w.id}', 'stopwatch')">스톱워치</button>
         </div>
-        <div class="tk-btn-row" style="margin-bottom:6px;">
-          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 60)">1분</button>
-          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 180)">3분</button>
-          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 300)">5분</button>
-          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 600)">10분</button>
+        ${isTimer ? `
+          <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleTimerSettings('${w.id}')" title="시간 설정">
+            ${gearIcon}
+          </button>
+        ` : ''}
+      </div>
+      ${(isTimer && w.data.showSettings) ? `
+        <div class="tk-timer-drawer">
+          <div class="tk-btn-row" style="align-items:center;">
+            <input id="tm_min_${w.id}" type="number" min="0" max="99" value="${curMin}"
+              style="width:52px; padding:4px; text-align:center; font-weight:700; font-size:0.82em;">
+            <span style="font-size:0.78em; font-weight:700; color:#475569;">분</span>
+            <input id="tm_sec_${w.id}" type="number" min="0" max="59" value="${curSec}"
+              style="width:52px; padding:4px; text-align:center; font-weight:700; font-size:0.82em;">
+            <span style="font-size:0.78em; font-weight:700; color:#475569;">초</span>
+            <button class="tk-mini-btn primary" onclick="applyCustomTimer('${w.id}')">적용</button>
+          </div>
+          <div class="tk-btn-row">
+            <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 60)">1분</button>
+            <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 180)">3분</button>
+            <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 300)">5분</button>
+            <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 600)">10분</button>
+          </div>
         </div>
       ` : ''}
+      <div id="tm_disp_${w.id}" class="tk-timer-display ${rt.ended ? 'ended' : ''}">
+        <span id="tm_txt_${w.id}">${isTimer ? formatSecDisplay(rt.remainMs) : formatMsDisplay(rt.elapsedMs)}</span>
+        ${isTimer ? `
+          <div class="tk-timer-progress">
+            <div id="tm_bar_${w.id}" class="tk-timer-progress-bar" style="width:${bar.pct}%; background:${bar.color};"></div>
+          </div>
+        ` : ''}
+      </div>
       <div class="tk-btn-row">
-        <button class="tk-mini-btn ${rt.running ? 'warn' : 'primary'}" onclick="toggleTimerRun('${w.id}')">${rt.running ? '일시정지' : '시작'}</button>
+        <button class="tk-mini-btn ${rt.running ? 'warn' : 'primary'}" style="flex:1;" onclick="toggleTimerRun('${w.id}')">${rt.running ? '일시정지' : '시작'}</button>
         <button class="tk-mini-btn" onclick="resetTimer('${w.id}')">초기화</button>
       </div>
     </div>
   `;
+}
+
+function toggleTimerSettings(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.showSettings = !w.data.showSettings;
+  renderWidgetBody(w);
 }
 
 function applyCustomTimer(id) {
@@ -103,6 +141,7 @@ function switchTimerMode(id, mode) {
   timerRuntime[id].running = false;
   timerRuntime[id].ended = false;
   w.data.mode = mode;
+  w.data.showSettings = false;
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -115,6 +154,7 @@ function setTimerPreset(id, sec) {
   timerRuntime[id].ended = false;
   timerRuntime[id].remainMs = sec * 1000;
   w.data.totalSec = sec;
+  w.data.showSettings = false;
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -134,13 +174,15 @@ function toggleTimerRun(id) {
   rt.ended = false;
   rt.running = true;
   rt.lastTick = Date.now();
+  w.data.showSettings = false;
 
   rt.interval = setInterval(() => {
     const now = Date.now();
     const delta = now - rt.lastTick;
     rt.lastTick = now;
 
-    if (w.data.mode !== 'stopwatch') {
+    const isTimer = w.data.mode !== 'stopwatch';
+    if (isTimer) {
       rt.remainMs = Math.max(0, rt.remainMs - delta);
       if (rt.remainMs <= 0) {
         clearInterval(rt.interval);
@@ -153,13 +195,22 @@ function toggleTimerRun(id) {
     }
 
     const disp = document.getElementById('tm_disp_' + id);
+    const txt = document.getElementById('tm_txt_' + id);
+    const barEl = document.getElementById('tm_bar_' + id);
+
+    if (txt) {
+      txt.innerHTML = isTimer ? formatSecDisplay(rt.remainMs) : formatMsDisplay(rt.elapsedMs);
+    }
     if (disp) {
-      const ms = w.data.mode !== 'stopwatch' ? rt.remainMs : rt.elapsedMs;
-      disp.innerHTML = `<span>${formatMsDisplay(ms)}</span>`;
       disp.classList.toggle('ended', rt.ended);
     }
+    if (isTimer && barEl) {
+      const bar = getTimerBarState(rt.remainMs, w.data.totalSec);
+      barEl.style.width = bar.pct + '%';
+      barEl.style.background = bar.color;
+    }
     if (rt.ended) renderWidgetBody(w);
-  }, 33);
+  }, 50);
 
   renderWidgetBody(w);
 }
@@ -195,11 +246,11 @@ function playTimerBeep() {
 }
 
 // ==========================================
-// [3] 포스트잇 메모 (다중 생성 + 글자 크기 드롭다운)
+// [3] 포스트잇 메모 (모던 파스텔 팔레트 + 글자 크기 드롭다운)
 // ==========================================
 function renderMemoBody(w, body) {
-  const colors = ['#FEF3C7', '#DCFCE7', '#DBEAFE', '#FCE7F3', '#FFFFFF'];
-  const bg = w.data.color || '#FEF3C7';
+  const colors = ['#FEF9C3', '#DCFCE7', '#E0F2FE', '#FCE7F3', '#FFFFFF'];
+  const bg = w.data.color || '#FEF9C3';
   const fontSize = Number(w.data.fontSize) || 22;
   body.style.background = bg;
 
@@ -214,7 +265,7 @@ function renderMemoBody(w, body) {
 
   body.innerHTML = `
     <div class="tk-memo-toolbar">
-      <div style="display:flex; gap:5px;">${dots}</div>
+      <div style="display:flex; gap:6px; align-items:center;">${dots}</div>
       <select class="tk-board-select" onchange="setMemoFontSize('${w.id}', Number(this.value))">
         ${sizeOpts}
       </select>
@@ -247,29 +298,53 @@ function setMemoFontSize(id, sizePx) {
 }
 
 // ==========================================
-// [4] 디데이
+// [4] 디데이 (수업 화면 / 설정 분리)
 // ==========================================
 function renderDdayBody(w, body) {
   const dText = calcDdayText(w.data.targetDate);
+  const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
+
   body.innerHTML = `
     <div class="tk-dday-wrap">
-      <div class="tk-dday-num">${dText}</div>
-      <div style="display:flex; flex-direction:column; gap:5px;">
-        <input type="text" value="${escapeTkHtml(w.data.label || '')}" placeholder="일정 제목"
-          onchange="updateDday('${w.id}', 'label', this.value)"
-          style="width:100%; padding:5px 8px; border:1px solid #CBD5E1; border-radius:6px; font-weight:bold; text-align:center;">
-        <input type="date" value="${escapeTkHtml(w.data.targetDate || '')}"
-          onchange="updateDday('${w.id}', 'targetDate', this.value)"
-          style="width:100%; padding:4px 8px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.85em; text-align:center;">
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleDdaySettings('${w.id}')" title="일정 설정">
+          ${gearIcon}
+        </button>
       </div>
+      ${w.data.showSettings ? `
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:8px;">
+          <input id="dd_lbl_${w.id}" type="text" value="${escapeTkHtml(w.data.label || '')}" placeholder="일정 제목"
+            style="width:100%; padding:7px 10px; font-weight:700; text-align:center;">
+          <input id="dd_dt_${w.id}" type="date" value="${escapeTkHtml(w.data.targetDate || '')}"
+            style="width:100%; padding:6px 10px; font-size:0.85em; text-align:center;">
+          <button class="tk-mini-btn primary" onclick="saveDdaySettings('${w.id}')">적용</button>
+        </div>
+      ` : `
+        <div class="tk-dday-stage">
+          <div class="tk-dday-num">${dText}</div>
+          <div class="tk-dday-label">${escapeTkHtml(w.data.label || '일정을 설정하세요')}</div>
+          <div class="tk-dday-date">${escapeTkHtml(w.data.targetDate || '')}</div>
+        </div>
+      `}
     </div>
   `;
 }
 
-function updateDday(id, key, val) {
+function toggleDdaySettings(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w) return;
-  w.data[key] = val;
+  w.data.showSettings = !w.data.showSettings;
+  renderWidgetBody(w);
+}
+
+function saveDdaySettings(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  const lbl = document.getElementById('dd_lbl_' + id);
+  const dt = document.getElementById('dd_dt_' + id);
+  if (lbl) w.data.label = lbl.value.trim();
+  if (dt) w.data.targetDate = dt.value;
+  w.data.showSettings = false;
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -286,25 +361,31 @@ function calcDdayText(dateStr) {
 }
 
 // ==========================================
-// [5] 체크리스트
+// [5] 체크리스트 (커스텀 원형 체크 버튼)
 // ==========================================
 function renderChecklistBody(w, body) {
   const items = w.data.items || [];
+  const doneCount = items.filter(x => x && x.done).length;
+  const checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
   const rows = items.map((item, idx) => `
     <div class="tk-check-item ${item.done ? 'done' : ''}">
-      <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleCheckItem('${w.id}', ${idx})">
-      <span style="flex:1; word-break:keep-all;">${escapeTkHtml(item.text)}</span>
-      <button class="tk-mini-btn" style="padding:2px 6px;" onclick="removeCheckItem('${w.id}', ${idx})">&times;</button>
+      <button class="tk-check-box ${item.done ? 'checked' : ''}" onclick="toggleCheckItem('${w.id}', ${idx})" aria-label="완료 표시">
+        ${item.done ? checkSvg : ''}
+      </button>
+      <span style="flex:1; word-break:keep-all; cursor:pointer;" onclick="toggleCheckItem('${w.id}', ${idx})">${escapeTkHtml(item.text)}</span>
+      <button class="tk-win-icon-btn close" style="width:22px; height:22px;" onclick="removeCheckItem('${w.id}', ${idx})" title="삭제">&times;</button>
     </div>
   `).join('');
 
   body.innerHTML = `
-    <div style="display:flex; gap:5px; padding:8px 10px; border-bottom:1px solid #E2E8F0;">
+    <div class="tk-check-head">
       <input id="chk_in_${w.id}" type="text" placeholder="할 일 입력 후 엔터"
-        style="flex:1; padding:6px 8px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.88em;">
+        style="flex:1; min-width:0; padding:6px 9px; font-size:0.84em;">
+      <span style="font-size:0.75em; font-weight:700; color:#64748B; white-space:nowrap;">${doneCount}/${items.length}</span>
       <button class="tk-mini-btn primary" onclick="addCheckItem('${w.id}')">추가</button>
     </div>
-    <div class="tk-check-list">${rows || '<div style="color:#94A3B8; text-align:center; padding-top:20px; font-size:0.85em;">항목을 추가하세요.</div>'}</div>
+    <div class="tk-check-list">${rows || '<div style="color:#94A3B8; text-align:center; padding-top:24px; font-size:0.85em;">할 일을 추가해 보세요.</div>'}</div>
   `;
 
   const input = document.getElementById('chk_in_' + w.id);
@@ -353,22 +434,47 @@ const CUBE_FACE_ROT = {
   6: { x: 0,   y: 180 }
 };
 
+const DICE_PIP_SLOTS = {
+  1: [5],
+  2: [1, 9],
+  3: [1, 5, 9],
+  4: [1, 3, 7, 9],
+  5: [1, 3, 5, 7, 9],
+  6: [1, 3, 4, 6, 7, 9]
+};
+
+function renderDiceFacePips(num, sizePx) {
+  const active = DICE_PIP_SLOTS[num] || [5];
+  const pipSize = num === 1
+    ? Math.max(8, Math.round(sizePx * 0.28))
+    : Math.max(5, Math.round(sizePx * 0.165));
+
+  let cells = '';
+  for (let pos = 1; pos <= 9; pos++) {
+    if (active.includes(pos)) {
+      cells += `<span class="tk-pip ${num === 1 ? 'red' : ''}" style="width:${pipSize}px; height:${pipSize}px;"></span>`;
+    } else {
+      cells += '<span></span>';
+    }
+  }
+  return cells;
+}
+
 function buildCubeHtml(val, sizePx, spinOffset, idx) {
   const half = sizePx / 2;
-  const fontPx = Math.round(sizePx * 0.48);
   const rot = CUBE_FACE_ROT[val] || { x: 0, y: 0 };
   const rx = rot.x + (spinOffset * 360);
   const ry = rot.y + (spinOffset * 360);
 
   return `
     <div class="tk-dice-scene" id="dscene_${idx}" style="width:${sizePx}px; height:${sizePx}px; margin:6px;">
-      <div class="tk-cube" style="transform: rotateX(${rx}deg) rotateY(${ry}deg); font-size:${fontPx}px;">
-        <div class="tk-cube-face" style="transform: translateZ(${half}px);">1</div>
-        <div class="tk-cube-face" style="transform: rotateY(90deg) translateZ(${half}px);">2</div>
-        <div class="tk-cube-face" style="transform: rotateX(90deg) translateZ(${half}px);">3</div>
-        <div class="tk-cube-face" style="transform: rotateX(-90deg) translateZ(${half}px);">4</div>
-        <div class="tk-cube-face" style="transform: rotateY(-90deg) translateZ(${half}px);">5</div>
-        <div class="tk-cube-face" style="transform: rotateY(180deg) translateZ(${half}px);">6</div>
+      <div class="tk-cube" style="transform: rotateX(${rx}deg) rotateY(${ry}deg);">
+        <div class="tk-cube-face" style="transform: translateZ(${half}px);">${renderDiceFacePips(1, sizePx)}</div>
+        <div class="tk-cube-face" style="transform: rotateY(90deg) translateZ(${half}px);">${renderDiceFacePips(2, sizePx)}</div>
+        <div class="tk-cube-face" style="transform: rotateX(90deg) translateZ(${half}px);">${renderDiceFacePips(3, sizePx)}</div>
+        <div class="tk-cube-face" style="transform: rotateX(-90deg) translateZ(${half}px);">${renderDiceFacePips(4, sizePx)}</div>
+        <div class="tk-cube-face" style="transform: rotateY(-90deg) translateZ(${half}px);">${renderDiceFacePips(5, sizePx)}</div>
+        <div class="tk-cube-face" style="transform: rotateY(180deg) translateZ(${half}px);">${renderDiceFacePips(6, sizePx)}</div>
       </div>
     </div>
   `;
@@ -448,7 +554,7 @@ function rollDice(id) {
 }
 
 // ==========================================
-// [7] QR 코드
+// [7] QR 코드 (수업 화면 / 설정 분리)
 // ==========================================
 function getDefaultGameUrl() {
   if (window.opener && window.opener.location) {
@@ -459,18 +565,33 @@ function getDefaultGameUrl() {
 
 function renderQrBody(w, body) {
   const url = w.data.url || getDefaultGameUrl();
+  const label = w.data.label !== undefined ? w.data.label : '배움 원정대 접속';
   const curW = w.maximized ? window.innerWidth : w.w;
   const curH = w.maximized ? window.innerHeight : w.h;
-  const size = Math.max(90, Math.min(curW - 40, curH - 120));
+  const reserveH = w.data.showSettings ? 210 : 115;
+  const size = Math.max(90, Math.min(curW - 48, curH - reserveH));
+  const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
 
   body.innerHTML = `
-    <div style="width:100%; height:100%; padding:10px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px;">
-      <div id="qr_box_${w.id}" style="flex:1; display:flex; align-items:center; justify-content:center;"></div>
-      <div style="display:flex; gap:4px; width:100%;">
-        <input id="qr_in_${w.id}" type="text" value="${escapeTkHtml(url)}" placeholder="공유할 URL 입력"
-          style="flex:1; min-width:0; padding:5px 8px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.8em;">
-        <button class="tk-mini-btn primary" onclick="updateQrUrl('${w.id}')">생성</button>
+    <div style="width:100%; height:100%; padding:10px 12px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px; background:#FFFFFF;">
+      <div style="width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span style="font-size:0.86em; font-weight:700; color:#1E293B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeTkHtml(label || 'QR 코드')}</span>
+        <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleQrSettings('${w.id}')" title="QR 주소 설정">
+          ${gearIcon}
+        </button>
       </div>
+      ${w.data.showSettings ? `
+        <div class="tk-timer-drawer" style="width:100%;">
+          <input id="qr_lbl_${w.id}" type="text" value="${escapeTkHtml(label)}" placeholder="안내 제목 (예: 설문 참여)"
+            style="width:100%; padding:5px 8px; font-size:0.8em; font-weight:700;">
+          <div style="display:flex; gap:5px; width:100%;">
+            <input id="qr_in_${w.id}" type="text" value="${escapeTkHtml(url)}" placeholder="공유할 URL 입력"
+              style="flex:1; min-width:0; padding:5px 8px; font-size:0.78em;">
+            <button class="tk-mini-btn primary" onclick="updateQrUrl('${w.id}')">생성</button>
+          </div>
+        </div>
+      ` : ''}
+      <div id="qr_box_${w.id}" style="flex:1; display:flex; align-items:center; justify-content:center; padding:4px;"></div>
     </div>
   `;
 
@@ -482,11 +603,21 @@ function renderQrBody(w, body) {
   }
 }
 
+function toggleQrSettings(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.showSettings = !w.data.showSettings;
+  renderWidgetBody(w);
+}
+
 function updateQrUrl(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
   const input = document.getElementById('qr_in_' + id);
+  const lbl = document.getElementById('qr_lbl_' + id);
   if (!w || !input) return;
   w.data.url = input.value.trim() || getDefaultGameUrl();
+  if (lbl) w.data.label = lbl.value.trim();
+  w.data.showSettings = false;
   saveToolkitState();
   renderWidgetBody(w);
 }
