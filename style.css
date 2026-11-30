@@ -1649,6 +1649,119 @@ font-weight: bold;
     image-rendering: pixelated;
 }
 
+/* ⛺ 2.5D 길드 광장 (출석 현황판) */
+.plaza-viewport {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background-color: #E2E8F0;
+    background-image: url('images/plaza.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border-radius: 14px;
+    border: 2px solid #CBD5E1;
+    overflow: hidden;
+    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.12);
+}
+
+.plaza-fountain {
+    position: absolute;
+    left: 50%;
+    top: 59%;
+    width: 19%;
+    transform: translate(-50%, -62%);
+    pointer-events: none;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));
+}
+
+.plaza-actor {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: auto;
+    user-select: none;
+}
+
+.plaza-bubble {
+    position: relative;
+    background: rgba(255, 255, 255, 0.96);
+    color: #0F172A;
+    border: 1.5px solid #475569;
+    border-radius: 10px;
+    padding: 4px 8px;
+    font-size: 0.72em;
+    font-weight: bold;
+    max-width: 140px;
+    word-break: keep-all;
+    line-height: 1.3;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+    margin-bottom: 4px;
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+}
+
+.plaza-bubble.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.plaza-bubble::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    transform: translateX(-50%);
+    border-width: 6px 5px 0 5px;
+    border-style: solid;
+    border-color: #FFFFFF transparent transparent transparent;
+}
+
+.plaza-actor-sprite {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.plaza-actor-sprite img.plaza-skin {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28));
+}
+
+@keyframes plazaWalkBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+.plaza-actor.walking .plaza-actor-sprite img.plaza-skin {
+    animation: plazaWalkBob 0.34s infinite ease-in-out;
+}
+
+.plaza-name-tag {
+    margin-top: 2px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #FFFFFF;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-size: 0.68em;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .plaza-actor-sprite { width: 34px; height: 34px; }
+    .plaza-bubble { font-size: 0.62em; max-width: 105px; }
+    .plaza-name-tag { font-size: 0.58em; }
+}
+
 /* 💡 [신규] 전투 진입 시 배경 패닝 + 아군 걷기 + 몬스터 조우 연출 */
 @keyframes stagePanMove {
     0% { background-position: 0% bottom; }

@@ -1596,3 +1596,217 @@ async function downloadSeatSlotsFromFirebase(id) {
   }
   renderWidgetBody(w);
 }
+
+// ==========================================
+// [13] 2.5D 길드 광장 (출석 현황 · 25초 경량 동기화)
+// ==========================================
+const tkPlazaRuntime = {};
+
+function getTkKstDateString() {
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  return kst.toISOString().slice(0, 10);
+}
+
+function stopToolkitPlaza(id) {
+  const rt = tkPlazaRuntime[id];
+  if (!rt) return;
+  if (rt.moveTimer) clearInterval(rt.moveTimer);
+  if (rt.syncTimer) clearInterval(rt.syncTimer);
+  delete tkPlazaRuntime[id];
+}
+
+function isTkInsideFountain(x, y) {
+  const dx = (x - 50) / 14;
+  const dy = (y - 60) / 15;
+  return (dx * dx + dy * dy) < 1;
+}
+
+function pickTkPlazaTarget() {
+  for (let i = 0; i < 20; i++) {
+    const x = 7 + Math.random() * 86;
+    const y = 30 + Math.random() * 61;
+    if (!isTkInsideFountain(x, y)) return { x, y };
+  }
+  return { x: 15, y: 40 };
+}
+
+function renderPlazaWidgetBody(w, body) {
+  stopToolkitPlaza(w.id);
+
+  const todayStr = getTkKstDateString();
+  body.innerHTML = `
+    <div style="width:100%; height:100%; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-bottom:1px solid #E2E8F0; background:#FFFFFF; flex-shrink:0;">
+        <span id="tk_plaza_stat_${w.id}" style="font-size:0.8em; font-weight:bold; color:#334155;">출석 현황 불러오는 중... (${todayStr})</span>
+        <button class="tk-mini-btn primary" onclick="syncToolkitPlaza('${w.id}')">새로고침</button>
+      </div>
+      <div id="tk_plaza_stage_${w.id}" class="tk-plaza-stage">
+        <img src="images/plaza_fountain.png" class="tk-plaza-fountain" style="z-index:590;" onerror="this.style.display='none'">
+      </div>
+      <div id="tk_plaza_missing_${w.id}" style="padding:5px 10px; background:#F8FAFC; border-top:1px solid #E2E8F0; font-size:0.75em; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0;"></div>
+    </div>
+  `;
+
+  const rt = { actors: {}, moveTimer: null, syncTimer: null };
+  tkPlazaRuntime[w.id] = rt;
+
+  rt.moveTimer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const now = Date.now();
+    Object.values(rt.actors).forEach(ac => {
+      if (ac.msg) {
+        if (ac.bubbleHideAt > 0 && now >= ac.bubbleHideAt) {
+          ac.bubbleEl.classList.remove('show');
+          ac.bubbleHideAt = 0;
+          ac.bubbleNextAt = now + 6000 + Math.random() * 7000;
+        } else if (ac.bubbleHideAt === 0 && now >= ac.bubbleNextAt) {
+          ac.bubbleEl.classList.add('show');
+          ac.bubbleHideAt = now + 3800;
+        }
+      }
+
+      if (now < ac.idleUntil) {
+        ac.el.classList.remove('walking');
+        return;
+      }
+
+      const dx = ac.tx - ac.x;
+      const dy = ac.ty - ac.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 1.2) {
+        ac.el.classList.remove('walking');
+        ac.idleUntil = now + 1800 + Math.random() * 3200;
+        const next = pickTkPlazaTarget();
+        ac.tx = next.x;
+        ac.ty = next.y;
+        return;
+      }
+
+      ac.el.classList.add('walking');
+      const speed = 0.28;
+      let nx = ac.x + (dx / dist) * speed;
+      let ny = ac.y + (dy / dist) * speed;
+
+      if (isTkInsideFountain(nx, ny)) {
+        const esc = pickTkPlazaTarget();
+        ac.tx = esc.x;
+        ac.ty = esc.y;
+        const angle = Math.atan2(ac.y - 60, ac.x - 50);
+        nx = ac.x + Math.cos(angle) * 0.6;
+        ny = ac.y + Math.sin(angle) * 0.6;
+      }
+
+      if (Math.abs(dx) > 0.15 && ac.spriteEl) {
+        ac.spriteEl.style.transform = dx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+      }
+
+      ac.x = Math.min(94, Math.max(6, nx));
+      ac.y = Math.min(92, Math.max(29, ny));
+      ac.el.style.left = ac.x + '%';
+      ac.el.style.top = ac.y + '%';
+      ac.el.style.zIndex = String(Math.round(ac.y * 10));
+    });
+  }, 50);
+
+  syncToolkitPlaza(w.id);
+  rt.syncTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') syncToolkitPlaza(w.id);
+  }, 25000);
+}
+
+async function syncToolkitPlaza(id) {
+  const rt = tkPlazaRuntime[id];
+  const stage = document.getElementById('tk_plaza_stage_' + id);
+  if (!rt || !stage) return;
+
+  const todayStr = getTkKstDateString();
+  try {
+    const res = await fetch(`${FIREBASE_BASE_URL}/attendance/${todayStr}.json`, { cache: 'no-store' });
+    const attMap = (await res.json()) || {};
+    const attendees = Object.values(attMap).filter(a => a && a.name);
+    const attNames = new Set(attendees.map(a => a.name));
+
+    const statEl = document.getElementById('tk_plaza_stat_' + id);
+    const missEl = document.getElementById('tk_plaza_missing_' + id);
+    const missing = tkStudents.filter(s => !attNames.has(s.name)).map(s => s.name);
+
+    if (statEl) statEl.innerHTML = `출석: <b style="color:#059669;">${attendees.length}</b> / ${tkStudents.length}명 (${todayStr}) · 클릭 시 한마디 삭제`;
+    if (missEl) missEl.innerText = missing.length > 0 ? `미출석(${missing.length}명): ${missing.join(', ')}` : '전원 출석 완료!';
+
+    // 빠진 출석자 제거
+    Object.keys(rt.actors).forEach(name => {
+      if (!attNames.has(name)) {
+        rt.actors[name].el.remove();
+        delete rt.actors[name];
+      }
+    });
+
+    // 신규 출석자 추가 및 한마디 업데이트
+    attendees.forEach((a, idx) => {
+      if (rt.actors[a.name]) {
+        rt.actors[a.name].msg = a.msg || '';
+        rt.actors[a.name].bubbleEl.innerText = a.msg || '';
+        if (!a.msg) rt.actors[a.name].bubbleEl.classList.remove('show');
+        return;
+      }
+
+      const start = pickTkPlazaTarget();
+      const skinObj = tkSkins.find(x => x && String(x.skin_id) === String(a.skin || 'HD001'));
+      const skinUrl = (skinObj && skinObj.skin_url) ? skinObj.skin_url : 'https://drive.google.com/thumbnail?id=1uoFPxFfpUaxE3eZCbrVU8oEvQLyQTg9b&sz=w200';
+
+      const el = document.createElement('div');
+      el.className = 'tk-plaza-actor';
+      el.style.left = start.x + '%';
+      el.style.top = start.y + '%';
+      el.style.zIndex = String(Math.round(start.y * 10));
+      el.title = '클릭 시 오늘의 한마디 삭제';
+      el.onclick = () => clearToolkitPlazaMsg(id, a.name);
+
+      el.innerHTML = `
+        <div class="tk-plaza-bubble">${escapeTkHtml(a.msg || '')}</div>
+        <div class="tk-plaza-sprite"><img src="${escapeTkHtml(skinUrl)}"></div>
+        <div class="tk-plaza-name">${escapeTkHtml(a.name)}</div>
+      `;
+      stage.appendChild(el);
+
+      rt.actors[a.name] = {
+        el: el,
+        spriteEl: el.querySelector('.tk-plaza-sprite'),
+        bubbleEl: el.querySelector('.tk-plaza-bubble'),
+        msg: a.msg || '',
+        x: start.x,
+        y: start.y,
+        tx: start.x,
+        ty: start.y,
+        idleUntil: Date.now() + Math.random() * 2000,
+        bubbleNextAt: Date.now() + 800 + (idx % 5) * 1200 + Math.random() * 3000,
+        bubbleHideAt: 0
+      };
+    });
+  } catch (e) {
+    console.error('툴킷 광장 동기화 실패:', e);
+  }
+}
+
+async function clearToolkitPlazaMsg(widgetId, studentName) {
+  const todayStr = getTkKstDateString();
+  const sName = encodeURIComponent(String(studentName).trim());
+  try {
+    await Promise.all([
+      fetch(`${FIREBASE_BASE_URL}/attendance/${todayStr}/${sName}/msg.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify('')
+      }),
+      fetch(`${FIREBASE_BASE_URL}/students/${sName}/checkin_msg.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify('')
+      })
+    ]);
+    syncToolkitPlaza(widgetId);
+  } catch (e) {
+    console.error('한마디 삭제 실패:', e);
+  }
+}

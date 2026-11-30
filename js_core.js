@@ -1837,7 +1837,11 @@ function renderDashboard() {
             '<div class="stat-row" style="font-size:1.05em; padding-bottom:4px; margin-bottom:6px;"><span style="color:var(--TextSub);">💀 보스 도전 기회</span> <b style="color:var(--TextGold);">' + (s.weekly_boss !== undefined ? s.weekly_boss : (Number(sysConfig.max_weekly_boss) || 3)) + ' / ' + (Number(sysConfig.max_weekly_boss) || 3) + '</b></div>' +
             '<div class="stat-row" style="font-size:1.05em; padding-bottom:4px; margin-bottom:6px;"><span style="color:var(--TextSub);">🏰 던전 탐험 기회</span> <b style="color:var(--TextGold);">' + (s.weekly_raid !== undefined ? s.weekly_raid : (Number(sysConfig.max_weekly_raid) || 1)) + ' / ' + (Number(sysConfig.max_weekly_raid) || 1) + '</b></div>' +
             '<div class="stat-row" style="font-size:1.05em; padding-bottom:4px; margin-bottom:6px;"><span style="color:var(--TextSub);">🗼 도전의 탑 기회</span> <b style="color:var(--TextGold);">' + (s.weekly_tower !== undefined ? s.weekly_tower : (Number(sysConfig.max_weekly_tower) || 1)) + ' / ' + (Number(sysConfig.max_weekly_tower) || 1) + '</b></div>' +
-            '<div style="display:flex; gap:10px; margin-top:10px;">' +
+            (String(s.last_checkin_date || '') === getKSTDateString()
+                ? '<div style="margin-top:8px; padding:8px 12px; background:#ECFDF5; border:1.5px solid #10B981; border-radius:10px; color:#047857; font-size:0.9em; font-weight:bold; text-align:center;">✅ 오늘 출석 완료' + (s.checkin_msg ? ' : "' + escapeAuraHtml(s.checkin_msg) + '"' : '') + '</div>'
+                : '<button class="btn-main" style="margin-top:8px; padding:10px; background:linear-gradient(135deg, #10B981, #059669); font-size:1em;" onclick="promptDailyCheckIn()">✅ 오늘 출석체크 & 한마디 남기기</button>'
+            ) +
+            '<div style="display:flex; gap:10px; margin-top:8px;">' +
             '  <button class="btn-main" style="flex:1; background:var(--BtnShop); display:flex; align-items:center; justify-content:center; gap:5px; padding:10px; font-size:1em;" onclick="openEncyclopedia(\'skill\')"><span style="font-size:1.2em;">📖</span> 도감 확인</button>' +
             '  <button class="btn-main" style="flex:1; background:var(--BtnShop); display:flex; align-items:center; justify-content:center; gap:5px; padding:10px; font-size:1em;" onclick="openStudentQuestBoard()"><span style="font-size:1.2em;">📜</span> 의뢰소 진입</button>' +
             '</div>';
@@ -2132,6 +2136,9 @@ function closeUiPopup() { document.getElementById('uiPopup').style.display = 'no
 
 // 서브 모달만 닫기
 function closeSubModal() {
+    if (typeof stopPlazaSimulation === 'function') {
+        stopPlazaSimulation();
+    }
     document.getElementById('subModal').style.display = 'none';
 }
 
@@ -3089,6 +3096,345 @@ function checkFeatureLock(featureKey, featureName, requiredPhase) {
         ""
     );
     return false;
+}
+
+// ==========================================
+// ✅ 일일 출석체크 & ⛺ 2.5D 길드 광장
+// ==========================================
+function promptDailyCheckIn() {
+    if (!currentStudent) return;
+    const todayStr = getKSTDateString();
+    if (String(currentStudent.last_checkin_date || '') === todayStr) {
+        showUiAlert('안내', '오늘은 이미 출석체크를 완료했습니다.', '');
+        return;
+    }
+
+    const rewardGold = Number(sysConfig.checkin_gold) || 10;
+    const rewardExp = Number(sysConfig.checkin_exp) || 10;
+    const gameCurrency = sysConfig.game_money_currency || '골드';
+
+    document.getElementById('uiPopupTitle').innerHTML = '✅ 오늘의 출석체크';
+    document.getElementById('uiPopupMessage').innerHTML =
+        `길드 광장에 띄울 <b>오늘의 한마디</b>를 적어주세요! (최대 25자)<br>` +
+        `<div style="font-size:0.85em; color:var(--TextGold); margin:8px 0;">출석 보상: +${rewardGold} ${gameCurrency} / +${rewardExp} EXP</div>` +
+        `<input type="text" id="checkinMsgInput" maxlength="25" placeholder="예: 오늘도 독서 화이팅!" style="width:90%; padding:10px; border-radius:8px; border:1px solid var(--Highlight); font-size:1em; text-align:center;">`;
+
+    document.getElementById('uiPopupButtons').innerHTML =
+        '<button style="flex:1; padding:12px; border-radius:10px; border:none; background:#444; color:white; font-size:1.1em; cursor:pointer;" onclick="closeUiPopup()">취소</button>' +
+        '<button id="checkinConfirmBtn" style="flex:1; padding:12px; border-radius:10px; border:none; background:#10B981; color:white; font-weight:bold; font-size:1.1em; cursor:pointer;" onclick="submitDailyCheckIn()">출석하기</button>';
+
+    document.getElementById('uiPopup').style.display = 'flex';
+    setTimeout(() => {
+        const inp = document.getElementById('checkinMsgInput');
+        if (inp) {
+            inp.focus();
+            inp.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    document.getElementById('checkinConfirmBtn').click();
+                }
+            });
+        }
+    }, 80);
+}
+
+async function submitDailyCheckIn() {
+    if (!currentStudent) return;
+    const inp = document.getElementById('checkinMsgInput');
+    const rawMsg = inp ? inp.value.trim().slice(0, 25) : '';
+    const msg = rawMsg || '오늘도 출석 완료!';
+
+    closeUiPopup();
+    showGlobalLoading('✅ 출석체크 처리 중...');
+
+    const todayStr = getKSTDateString();
+    const rewardGold = Number(sysConfig.checkin_gold) || 10;
+    const rewardExp = Number(sysConfig.checkin_exp) || 10;
+    const expMax = Number(sysConfig.exp_max) || 200;
+    const pointsPerLevel = Number(sysConfig.points_per_level) || 3;
+    const gameCurrency = sysConfig.game_money_currency || '골드';
+
+    try {
+        const tx = await runStudentAtomicTransaction(currentStudent.name, student => {
+            if (String(student.last_checkin_date || '') === todayStr) {
+                return { abort: true, code: 'ALREADY_CHECKED' };
+            }
+
+            const prevLv = Number(student.level) || 1;
+            let curLv = prevLv;
+            let curExp = (Number(student.exp) || 0) + rewardExp;
+            let curLp = Number(student.level_points) || 0;
+
+            while (curExp >= expMax) {
+                curExp -= expMax;
+                curLv += 1;
+                curLp += pointsPerLevel;
+            }
+
+            student.game_money = (Number(student.game_money) || 0) + rewardGold;
+            student.exp = curExp;
+            student.level = curLv;
+            student.level_points = curLp;
+            student.last_checkin_date = todayStr;
+            student.checkin_msg = msg;
+            student.checkin_count = (Number(student.checkin_count) || 0) + 1;
+
+            return { leveledUp: curLv > prevLv, newLv: curLv };
+        });
+
+        if (!tx.committed) {
+            hideGlobalLoading();
+            showUiAlert('안내', '오늘은 이미 출석체크를 완료했습니다.', 'renderDashboard()');
+            return;
+        }
+
+        // 경량 출석 현황 노드(attendance/YYYY-MM-DD/{name}) 동시 기록
+        const sName = encodeURIComponent(String(currentStudent.name).trim());
+        const attPayload = {
+            name: String(currentStudent.name).trim(),
+            msg: msg,
+            skin: currentStudent.equipped_skin || 'HD001',
+            aura: currentStudent.equipped_aura || '',
+            time: new Date().toISOString()
+        };
+        await fetch(`https://learning-explorer-default-rtdb.firebaseio.com/gameData/attendance/${todayStr}/${sName}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(attPayload)
+        });
+
+        pushFirebaseLog('common', {
+            time: new Date().toISOString(),
+            name: currentStudent.name,
+            category: '출석체크',
+            content: `출석 완료 ("${msg}") -> +${rewardGold}${gameCurrency} / +${rewardExp}EXP`
+        });
+
+        hideGlobalLoading();
+        renderDashboard();
+
+        const lvMsg = tx.result.leveledUp ? `<br><br>🎊 <b>Lv.${tx.result.newLv}</b>로 레벨업했습니다!` : '';
+        showUiAlert(
+            '✅ 출석 완료!',
+            `길드 광장에 오늘의 한마디가 등록되었습니다.<br><br><b>보상:</b> +${rewardGold} ${gameCurrency} / +${rewardExp} EXP${lvMsg}`,
+            ''
+        );
+    } catch (err) {
+        hideGlobalLoading();
+        await syncFreshCurrentStudent(true);
+        showUiAlert('❌ 출석 오류', '출석 정보를 저장하지 못했습니다: ' + err.message, 'renderDashboard()');
+    }
+}
+
+let plazaSimTimer = null;
+
+function stopPlazaSimulation() {
+    if (plazaSimTimer) {
+        clearInterval(plazaSimTimer);
+        plazaSimTimer = null;
+    }
+}
+
+function isInsideFountainZone(x, y) {
+    // 분수대 중심(50%, 60%) 타원 금지 구역
+    const dx = (x - 50) / 14;
+    const dy = (y - 60) / 15;
+    return (dx * dx + dy * dy) < 1;
+}
+
+function pickPlazaTarget() {
+    for (let i = 0; i < 20; i++) {
+        const x = 7 + Math.random() * 86;
+        const y = 30 + Math.random() * 61;
+        if (!isInsideFountainZone(x, y)) return { x, y };
+    }
+    return { x: 15, y: 40 };
+}
+
+async function openGuildPlazaModal() {
+    stopPlazaSimulation();
+    const subModal = document.getElementById('subModal');
+    const subBody = document.getElementById('subModalBody');
+
+    subModal.querySelector('.modal-content').style.background = 'var(--Bg)';
+    subModal.querySelector('.modal-content').style.borderColor = '#38BDF8';
+    subModal.style.display = 'flex';
+
+    subBody.innerHTML = '<div style="padding:40px; color:var(--Highlight); font-size:1.1em;">⏳ 길드 광장 소식을 불러오는 중...</div>';
+
+    const todayStr = getKSTDateString();
+    let attMap = {};
+    try {
+        const res = await fetch(`https://learning-explorer-default-rtdb.firebaseio.com/gameData/attendance/${todayStr}.json`, { cache: 'no-store' });
+        attMap = (await res.json()) || {};
+    } catch (e) {
+        console.error('출석 현황 로드 실패:', e);
+    }
+
+    const attendees = Object.values(attMap).filter(a => a && a.name);
+    const attNames = new Set(attendees.map(a => a.name));
+    const allNames = (window.allStudentsData || []).filter(s => s && s.name).map(s => s.name);
+    const missingNames = allNames.filter(n => !attNames.has(n));
+
+    subBody.innerHTML =
+        `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">` +
+        `  <h2 style="margin:0; color:#0284C7;">⛺ 2.5D 길드 광장 (${todayStr})</h2>` +
+        `  <div style="display:flex; align-items:center; gap:8px;">` +
+        `    <span style="font-size:0.9em; font-weight:bold; color:var(--TextMain);">출석: <b style="color:#059669;">${attendees.length}</b> / ${allNames.length}명</span>` +
+        `    <button class="small-btn" style="background:#0284C7; padding:5px 10px;" onclick="openGuildPlazaModal()">🔄 새로고침</button>` +
+        `  </div>` +
+        `</div>` +
+        `<div id="plazaViewport" class="plaza-viewport">` +
+        `  <img src="images/plaza_fountain.png" class="plaza-fountain" style="z-index:590;" onerror="this.style.display='none'">` +
+        `</div>` +
+        `<div style="margin-top:10px; background:#FFFFFF; border:1px solid var(--BorderColor); border-radius:10px; padding:8px 12px; text-align:left; font-size:0.85em; color:var(--TextSub);">` +
+        (missingNames.length > 0
+            ? `<b>미출석 모험가 (${missingNames.length}명):</b> <span style="color:var(--TextLock);">${missingNames.map(escapeAuraHtml).join(', ')}</span>`
+            : `<b style="color:#059669;">🎉 오늘 학급 전원 출석 완료!</b>`
+        ) +
+        (isTeacherMode ? `<div style="font-size:0.85em; color:#EF4444; margin-top:4px;">※ 교사 모드: 아바타를 클릭하면 해당 학생의 오늘의 한마디를 지울 수 있습니다.</div>` : '') +
+        `</div>` +
+        `<button style="margin-top:12px; width:100%; padding:12px; border-radius:10px; border:none; background:var(--TextSub); color:white; font-size:1.05em; cursor:pointer;" onclick="closeSubModal()">닫기</button>`;
+
+    initPlazaSimulation('plazaViewport', attendees);
+}
+
+function initPlazaSimulation(containerId, attendees) {
+    const viewport = document.getElementById(containerId);
+    if (!viewport) return;
+
+    const actors = attendees.map((a, idx) => {
+        const start = pickPlazaTarget();
+        const skinObj = (skinsData || []).find(x => String(x.skin_id) === String(a.skin || 'HD001'));
+        const skinUrl = (skinObj && skinObj.skin_url) ? skinObj.skin_url : 'https://drive.google.com/thumbnail?id=1uoFPxFfpUaxE3eZCbrVU8oEvQLyQTg9b&sz=w200';
+
+        const el = document.createElement('div');
+        el.className = 'plaza-actor';
+        el.style.left = start.x + '%';
+        el.style.top = start.y + '%';
+        el.style.zIndex = String(Math.round(start.y * 10));
+
+        if (isTeacherMode && a.msg) {
+            el.style.cursor = 'pointer';
+            el.title = '클릭 시 오늘의 한마디 삭제';
+            el.onclick = () => promptClearPlazaMessage(a.name);
+        }
+
+        el.innerHTML =
+            `<div class="plaza-bubble">${escapeAuraHtml(a.msg || '')}</div>` +
+            `<div class="plaza-actor-sprite"><img class="plaza-skin" src="${escapeAuraHtml(skinUrl)}"></div>` +
+            `<div class="plaza-name-tag">${escapeAuraHtml(a.name)}</div>`;
+
+        viewport.appendChild(el);
+
+        return {
+            el: el,
+            spriteEl: el.querySelector('.plaza-actor-sprite'),
+            bubbleEl: el.querySelector('.plaza-bubble'),
+            msg: a.msg || '',
+            x: start.x,
+            y: start.y,
+            tx: start.x,
+            ty: start.y,
+            idleUntil: Date.now() + Math.random() * 2000,
+            bubbleNextAt: Date.now() + 1000 + (idx % 5) * 1400 + Math.random() * 4000,
+            bubbleHideAt: 0
+        };
+    });
+
+    plazaSimTimer = setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        const now = Date.now();
+
+        actors.forEach(ac => {
+            // 주기적 말풍선 토글
+            if (ac.msg) {
+                if (ac.bubbleHideAt > 0 && now >= ac.bubbleHideAt) {
+                    ac.bubbleEl.classList.remove('show');
+                    ac.bubbleHideAt = 0;
+                    ac.bubbleNextAt = now + 6000 + Math.random() * 7000;
+                } else if (ac.bubbleHideAt === 0 && now >= ac.bubbleNextAt) {
+                    ac.bubbleEl.classList.add('show');
+                    ac.bubbleHideAt = now + 3800;
+                }
+            }
+
+            // 휴식 중이면 대기 후 새 목표 설정
+            if (now < ac.idleUntil) {
+                ac.el.classList.remove('walking');
+                return;
+            }
+
+            const dx = ac.tx - ac.x;
+            const dy = ac.ty - ac.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < 1.2) {
+                ac.el.classList.remove('walking');
+                ac.idleUntil = now + 1800 + Math.random() * 3200;
+                const next = pickPlazaTarget();
+                ac.tx = next.x;
+                ac.ty = next.y;
+                return;
+            }
+
+            ac.el.classList.add('walking');
+            const speed = 0.28;
+            let nx = ac.x + (dx / dist) * speed;
+            let ny = ac.y + (dy / dist) * speed;
+
+            // 중앙 분수대 회피
+            if (isInsideFountainZone(nx, ny)) {
+                const esc = pickPlazaTarget();
+                ac.tx = esc.x;
+                ac.ty = esc.y;
+                const angle = Math.atan2(ac.y - 60, ac.x - 50);
+                nx = ac.x + Math.cos(angle) * 0.6;
+                ny = ac.y + Math.sin(angle) * 0.6;
+            }
+
+            // 이동 방향에 맞춰 아바타 좌우 반전 (오른쪽=정방향, 왼쪽=반전)
+            if (Math.abs(dx) > 0.15 && ac.spriteEl) {
+                ac.spriteEl.style.transform = dx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+            }
+
+            ac.x = Math.min(94, Math.max(6, nx));
+            ac.y = Math.min(92, Math.max(29, ny));
+            ac.el.style.left = ac.x + '%';
+            ac.el.style.top = ac.y + '%';
+            ac.el.style.zIndex = String(Math.round(ac.y * 10));
+        });
+    }, 50);
+}
+
+function promptClearPlazaMessage(studentName) {
+    if (!checkTeacherAuth()) return;
+    showUiConfirm(
+        '🧹 한마디 삭제',
+        `<b>${escapeAuraHtml(studentName)}</b> 학생의 오늘의 한마디를 지우시겠습니까?`,
+        `executeClearPlazaMessage('${studentName.replace(/'/g, "\\'")}')`
+    );
+}
+
+async function executeClearPlazaMessage(studentName) {
+    const todayStr = getKSTDateString();
+    const sName = encodeURIComponent(String(studentName).trim());
+    showGlobalLoading('🧹 한마디 삭제 중...');
+    try {
+        await Promise.all([
+            fetch(`https://learning-explorer-default-rtdb.firebaseio.com/gameData/attendance/${todayStr}/${sName}/msg.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify('')
+            }),
+            patchFirebaseStudentFields(studentName, { checkin_msg: '' })
+        ]);
+        hideGlobalLoading();
+        openGuildPlazaModal();
+    } catch (err) {
+        hideGlobalLoading();
+        showUiAlert('오류', '삭제 중 오류가 발생했습니다: ' + err.message, '');
+    }
 }
 
 // ==========================================
