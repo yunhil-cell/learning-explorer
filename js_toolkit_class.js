@@ -532,8 +532,12 @@ function layoutPinballSidebar(id, count) {
 
   const availH = Math.max(160, sidebar.clientHeight - 36);
   const rowH = availH / rows;
-  const fontPx = Math.min(20, Math.max(10, Math.floor(rowH * 0.55)));
-  const colW = Math.max(82, Math.round(fontPx * 6.2));
+  const parentW = sidebar.parentElement ? sidebar.parentElement.clientWidth : 660;
+  const maxSideW = Math.max(200, Math.floor(parentW * 0.42));
+  const maxFontByW = Math.floor(((maxSideW - 28) / cols) / 5.8);
+
+  const fontPx = Math.min(30, maxFontByW, Math.max(10, Math.floor(rowH * 0.68)));
+  const colW = Math.max(82, Math.round(fontPx * 5.8));
   const sideW = cols * colW + 28;
 
   grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
