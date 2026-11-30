@@ -688,9 +688,7 @@ function attachDragAndResize(win, w) {
       w.y = Math.min(maxY, Math.max(0, origY + (ev.clientY - startY)));
       win.style.left = w.x + 'px';
       win.style.top = w.y + 'px';
-      if (w.type === 'wheel' && typeof positionWheelEditPanel === 'function') {
-        positionWheelEditPanel(w);
-      }
+      positionWidgetExternalPanel(w);
     };
 
     const onUp = () => {
@@ -723,6 +721,7 @@ function attachDragAndResize(win, w) {
       if (w.type === 'race' && typeof syncPinballViewport === 'function') {
         syncPinballViewport(w);
       }
+      positionWidgetExternalPanel(w);
     };
 
     const onUp = () => {
@@ -735,6 +734,90 @@ function attachDragAndResize(win, w) {
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
   });
+}
+
+function positionWidgetExternalPanel(w) {
+  const panel = document.getElementById('tkExt_' + w.id);
+  if (!panel) return;
+  const defW = Number(panel.dataset.defW) || 320;
+  const defH = Number(panel.dataset.defH) || 380;
+  const panelW = Math.max(240, Number(w.data.extW) || defW);
+  const panelH = Math.max(240, Number(w.data.extH) || defH);
+  panel.style.width = panelW + 'px';
+  panel.style.height = panelH + 'px';
+
+  if (w.maximized) {
+    panel.style.left = Math.max(12, window.innerWidth - panelW - 18) + 'px';
+    panel.style.top = '54px';
+    return;
+  }
+  const rightPos = w.x + w.w + 12;
+  const left = (rightPos + panelW <= window.innerWidth - 10)
+    ? rightPos
+    : Math.max(10, w.x - panelW - 12);
+  const top = Math.min(window.innerHeight - panelH - 12, Math.max(12, w.y));
+  panel.style.left = left + 'px';
+  panel.style.top = top + 'px';
+}
+
+function syncWidgetExternalPanel(w, opts) {
+  const old = document.getElementById('tkExt_' + w.id);
+  if (old) old.remove();
+  if (!opts || !opts.open) return;
+
+  const desktop = document.getElementById('tkDesktop');
+  if (!desktop) return;
+
+  const resizeIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.resize) ? TK_ICONS.resize : '';
+  const panel = document.createElement('div');
+  panel.id = 'tkExt_' + w.id;
+  panel.className = 'tk-ext-panel';
+  panel.dataset.defW = String(opts.defaultW || 320);
+  panel.dataset.defH = String(opts.defaultH || 380);
+  panel.addEventListener('pointerdown', e => e.stopPropagation());
+
+  panel.innerHTML = `
+    <div class="tk-ext-head">
+      <span>${escapeTkHtml(opts.title || '설정')}</span>
+      <button class="tk-win-close" onclick="${opts.onCloseCode}">&times;</button>
+    </div>
+    <div style="flex:1; padding:12px; display:flex; flex-direction:column; gap:10px; min-height:0; overflow-y:auto; padding-bottom:34px;">
+      ${opts.html}
+    </div>
+    <div class="tk-resize-handle" title="설정창 크기 조절">${resizeIcon}</div>
+  `;
+  desktop.appendChild(panel);
+
+  const handle = panel.querySelector('.tk-resize-handle');
+  if (handle) {
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origW = panel.offsetWidth;
+      const origH = panel.offsetHeight;
+
+      const onMove = (ev) => {
+        w.data.extW = Math.min(window.innerWidth - 40, Math.max(240, origW + (ev.clientX - startX)));
+        w.data.extH = Math.min(window.innerHeight - 40, Math.max(240, origH + (ev.clientY - startY)));
+        panel.style.width = w.data.extW + 'px';
+        panel.style.height = w.data.extH + 'px';
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        saveToolkitState();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  }
+
+  if (typeof opts.onMount === 'function') {
+    opts.onMount(panel);
+  }
+  positionWidgetExternalPanel(w);
 }
 
 function renderWidgetBody(w) {

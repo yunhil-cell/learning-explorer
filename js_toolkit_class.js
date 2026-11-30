@@ -54,9 +54,17 @@ function renderPickBody(w, body) {
     const isEx = excluded.includes(s.name);
     return `<span class="tk-chip ${isEx ? 'excluded' : ''}" onclick="toggleExcludedStudent('${w.id}', '${escapeTkHtml(s.name)}')">${escapeTkHtml(s.name)}</span>`;
   }).join('');
-  const filterPanelHtml = d.showFilter
-    ? `<div class="tk-sub-panel"><b>클릭하여 결석생 제외/복귀:</b><div class="tk-chip-grid">${chipsHtml}</div></div>`
-    : '';
+  if (typeof syncWidgetExternalPanel === 'function') {
+    syncWidgetExternalPanel(w, {
+      open: Boolean(d.showFilter),
+      title: '결석생 제외 / 복귀',
+      onCloseCode: `toggleWidgetFilter('${w.id}')`,
+      defaultW: 300,
+      defaultH: 340,
+      html: `<div style="font-size:0.78em; color:#64748B;">이름을 클릭해 참여 여부를 전환하세요.</div><div class="tk-chip-grid">${chipsHtml}</div>`
+    });
+  }
+  const filterPanelHtml = '';
 
   // 1) 첫 화면: 뽑기 방식 선택
   if (d.mode === 'home') {
@@ -520,6 +528,16 @@ function renderRaceBody(w, body) {
 
   layoutPinballSidebar(w.id, participants.length);
   initPinballPreviewOrSync(w);
+  if (typeof syncWidgetExternalPanel === 'function') {
+    syncWidgetExternalPanel(w, {
+      open: Boolean(w.data.showFilter && !isRunning),
+      title: '핀볼 참여 / 구슬 개수',
+      onCloseCode: `toggleWidgetFilter('${w.id}')`,
+      defaultW: 320,
+      defaultH: 380,
+      html: `<div style="font-size:0.78em; color:#64748B;">이름 클릭: 결석 제외 · 파란 숫자 클릭: 구슬 개수(x1~x5)</div><div class="tk-chip-grid">${chipsHtml}</div>`
+    });
+  }
 }
 
 function layoutPinballSidebar(id, count) {
@@ -854,6 +872,7 @@ function startPinballRace(id) {
 
   w.data.winner = '';
   w.data.results = [];
+  w.data.showFilter = false;
   stopPinballRace(id);
 
   const engine = Matter.Engine.create();
@@ -1017,55 +1036,27 @@ function getWheelPointerIndex(angleDeg, itemCount) {
   return Math.floor(pointerAngle / sliceDeg) % itemCount;
 }
 
-function positionWheelEditPanel(w) {
-  const panel = document.getElementById('tkWheelExt_' + w.id);
-  if (!panel) return;
-  if (w.maximized) {
-    panel.style.left = (window.innerWidth - 280) + 'px';
-    panel.style.top = '54px';
-    return;
-  }
-  const panelW = 264;
-  const panelH = 340;
-  const rightPos = w.x + w.w + 12;
-  const left = (rightPos + panelW <= window.innerWidth - 10)
-    ? rightPos
-    : Math.max(10, w.x - panelW - 12);
-  const top = Math.min(window.innerHeight - panelH - 12, Math.max(12, w.y));
-  panel.style.left = left + 'px';
-  panel.style.top = top + 'px';
-}
-
 function syncWheelEditPanel(w) {
-  const old = document.getElementById('tkWheelExt_' + w.id);
-  if (old) old.remove();
-  if (!w.data.showEdit) return;
-
-  const desktop = document.getElementById('tkDesktop');
-  if (!desktop) return;
-
-  const panel = document.createElement('div');
-  panel.id = 'tkWheelExt_' + w.id;
-  panel.className = 'tk-ext-panel';
-  panel.addEventListener('pointerdown', e => e.stopPropagation());
-  panel.innerHTML = `
-    <div class="tk-ext-head">
-      <span>돌림판 항목 편집</span>
-      <button class="tk-win-close" onclick="toggleWheelEdit('${w.id}')">&times;</button>
-    </div>
-    <div style="flex:1; padding:10px; display:flex; flex-direction:column; gap:8px; min-height:0;">
+  if (typeof syncWidgetExternalPanel !== 'function') return;
+  syncWidgetExternalPanel(w, {
+    open: Boolean(w.data.showEdit),
+    title: '돌림판 항목 편집',
+    onCloseCode: `toggleWheelEdit('${w.id}')`,
+    defaultW: 320,
+    defaultH: 430,
+    html: `
       <textarea id="whl_txt_${w.id}" placeholder="줄바꿈으로 항목 구분"
-        style="flex:1; width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:10px; font-size:0.84em; resize:none; line-height:1.45;"></textarea>
+        style="flex:1; width:100%; padding:10px; border:1px solid #CBD5E1; border-radius:10px; font-size:0.86em; resize:none; line-height:1.5;"></textarea>
       <div style="display:flex; gap:6px;">
-        <button class="tk-mini-btn" style="flex:1;" onclick="loadStudentsToWheel('${w.id}')">명단 불러오기</button>
-        <button class="tk-mini-btn primary" style="flex:1;" onclick="saveWheelItems('${w.id}')">적용</button>
+        <button class="tk-mini-btn" style="flex:1; padding:8px;" onclick="loadStudentsToWheel('${w.id}')">명단 불러오기</button>
+        <button class="tk-mini-btn primary" style="flex:1; padding:8px;" onclick="saveWheelItems('${w.id}')">적용</button>
       </div>
-    </div>
-  `;
-  desktop.appendChild(panel);
-  const ta = document.getElementById('whl_txt_' + w.id);
-  if (ta) ta.value = w.data.itemsText || '';
-  positionWheelEditPanel(w);
+    `,
+    onMount: () => {
+      const ta = document.getElementById('whl_txt_' + w.id);
+      if (ta) ta.value = w.data.itemsText || '';
+    }
+  });
 }
 
 function renderWheelBody(w, body) {
@@ -1462,38 +1453,7 @@ function renderSeatBody(w, body) {
             <button class="tk-mini-btn ${showSeatSet ? 'primary' : ''}" onclick="toggleSeatSettings('${w.id}')" ${isRevealing ? 'disabled' : ''}>추가설정</button>
           </div>
         </div>
-        ${showSeatSet ? `
-          <div class="tk-seat-toolbar-row sub">
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-              <select class="tk-board-select" onchange="setSeatLayoutMode('${w.id}', this.value)">
-                <option value="group" ${dim.mode === 'group' ? 'selected' : ''}>분단형</option>
-                <option value="line" ${dim.mode === 'line' ? 'selected' : ''}>일자형</option>
-              </select>
-              <select class="tk-board-select" onchange="setSeatLayoutCount('${w.id}', Number(this.value))">${countOpts}</select>
-              <select class="tk-board-select" onchange="setSeatRowCount('${w.id}', Number(this.value))">${rowOpts}</select>
-              <select class="tk-board-select" onchange="setSeatRevealMode('${w.id}', this.value)">
-                <option value="instant" ${d.revealMode === 'instant' ? 'selected' : ''}>즉시 공개</option>
-                <option value="all" ${d.revealMode === 'all' ? 'selected' : ''}>한 번에(3·2·1)</option>
-                <option value="seq" ${d.revealMode === 'seq' ? 'selected' : ''}>순차 공개(3·2·1)</option>
-              </select>
-            </div>
-            <button class="tk-mini-btn" onclick="exportSeatsToPng('${w.id}')">PNG 저장</button>
-          </div>
-          <div class="tk-seat-toolbar-row sub">
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-              <select id="seat_slot_sel_${w.id}" class="tk-board-select" onchange="selectSeatSlotName('${w.id}', this.value)" style="max-width:140px;">${slotOpts}</select>
-              <button class="tk-mini-btn" onclick="loadSelectedSeatSlot('${w.id}')" ${slots.length === 0 || isRevealing ? 'disabled' : ''}>불러오기</button>
-              <button class="tk-mini-btn primary" onclick="openSeatSaveOverlay('${w.id}')" ${isRevealing ? 'disabled' : ''}>저장</button>
-              <button class="tk-mini-btn danger" onclick="deleteSelectedSeatSlot('${w.id}')" ${slots.length === 0 || isRevealing ? 'disabled' : ''}>삭제</button>
-            </div>
-            <div style="display:flex; align-items:center; gap:5px;">
-              <span id="seat_sync_msg_${w.id}" style="font-size:0.74em; color:#475569; font-weight:bold;">${escapeTkHtml(w._syncMsg || '')}</span>
-              <button class="tk-mini-btn warn" onclick="uploadSeatSlotsToFirebase('${w.id}')" ${isRevealing ? 'disabled' : ''}>업로드</button>
-              <button class="tk-mini-btn" style="background:#DBEAFE; color:#1D4ED8; border-color:#93C5FD;" onclick="downloadSeatSlotsFromFirebase('${w.id}')" ${isRevealing ? 'disabled' : ''}>다운로드</button>
-            </div>
-          </div>
-        ` : ''}
-      </div>
+        </div>
       ${unplacedCount > 0 ? `<div style="background:#FEE2E2; color:#B91C1C; font-size:0.78em; font-weight:bold; padding:4px 10px; text-align:center;">좌석 수가 부족해 ${unplacedCount}명이 배치되지 않았습니다. 분단/줄 수를 늘려주세요.</div>` : ''}
       <div class="tk-seat-board">
         <div class="tk-seat-front">칠판 / 교탁 (앞)</div>
@@ -1527,6 +1487,54 @@ function renderSeatBody(w, body) {
         if (e.key === 'Enter') confirmSaveSeatSlot(w.id);
       });
     }
+  }
+
+  if (typeof syncWidgetExternalPanel === 'function') {
+    syncWidgetExternalPanel(w, {
+      open: Boolean(showSeatSet && !isRevealing),
+      title: '자리 배치 추가설정',
+      onCloseCode: `toggleSeatSettings('${w.id}')`,
+      defaultW: 320,
+      defaultH: 410,
+      html: `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:0.8em; font-weight:700; color:#475569;">배치 및 공개 설정</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <select class="tk-board-select" onchange="setSeatLayoutMode('${w.id}', this.value)">
+              <option value="group" ${dim.mode === 'group' ? 'selected' : ''}>분단형</option>
+              <option value="line" ${dim.mode === 'line' ? 'selected' : ''}>일자형</option>
+            </select>
+            <select class="tk-board-select" onchange="setSeatLayoutCount('${w.id}', Number(this.value))">${countOpts}</select>
+            <select class="tk-board-select" onchange="setSeatRowCount('${w.id}', Number(this.value))">${rowOpts}</select>
+            <select class="tk-board-select" onchange="setSeatRevealMode('${w.id}', this.value)">
+              <option value="instant" ${d.revealMode === 'instant' ? 'selected' : ''}>즉시 공개</option>
+              <option value="all" ${d.revealMode === 'all' ? 'selected' : ''}>한 번에(3·2·1)</option>
+              <option value="seq" ${d.revealMode === 'seq' ? 'selected' : ''}>순차 공개(3·2·1)</option>
+            </select>
+          </div>
+          <button class="tk-mini-btn" style="padding:7px;" onclick="exportSeatsToPng('${w.id}')">PNG 이미지 저장</button>
+        </div>
+        <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:0.8em; font-weight:700; color:#475569;">자리 배치 슬롯</div>
+          <select id="seat_slot_sel_${w.id}" class="tk-board-select" style="width:100%;" onchange="selectSeatSlotName('${w.id}', this.value)">${slotOpts}</select>
+          <div style="display:flex; gap:6px;">
+            <button class="tk-mini-btn" style="flex:1;" onclick="loadSelectedSeatSlot('${w.id}')" ${slots.length === 0 ? 'disabled' : ''}>불러오기</button>
+            <button class="tk-mini-btn primary" style="flex:1;" onclick="openSeatSaveOverlay('${w.id}')">저장</button>
+            <button class="tk-mini-btn danger" style="flex:1;" onclick="deleteSelectedSeatSlot('${w.id}')" ${slots.length === 0 ? 'disabled' : ''}>삭제</button>
+          </div>
+        </div>
+        <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.8em; font-weight:700; color:#475569;">서버 백업 동기화</span>
+            <span id="seat_sync_msg_${w.id}" style="font-size:0.75em; color:#2563EB; font-weight:700;">${escapeTkHtml(w._syncMsg || '')}</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="tk-mini-btn warn" style="flex:1;" onclick="uploadSeatSlotsToFirebase('${w.id}')">업로드</button>
+            <button class="tk-mini-btn" style="flex:1; background:#DBEAFE; color:#1D4ED8; border-color:#93C5FD;" onclick="downloadSeatSlotsFromFirebase('${w.id}')">다운로드</button>
+          </div>
+        </div>
+      `
+    });
   }
 }
 

@@ -110,53 +110,6 @@ function renderTimerBody(w, body) {
           </button>
         ` : ''}
       </div>
-      ${(isTimer && w.data.showSettings) ? `
-        <div class="tk-timer-drawer" style="max-height:175px; overflow-y:auto;">
-          <div class="tk-btn-row" style="align-items:center;">
-            <input id="tm_min_${w.id}" type="number" min="0" max="99" value="${curMin}"
-              style="width:46px; padding:4px; text-align:center; font-weight:700; font-size:0.8em;">
-            <span style="font-size:0.75em; font-weight:700; color:#475569;">분</span>
-            <input id="tm_sec_${w.id}" type="number" min="0" max="59" value="${curSec}"
-              style="width:46px; padding:4px; text-align:center; font-weight:700; font-size:0.8em;">
-            <span style="font-size:0.75em; font-weight:700; color:#475569;">초</span>
-            <button class="tk-mini-btn primary" onclick="applyCustomTimer('${w.id}')">적용</button>
-          </div>
-          <div class="tk-btn-row">
-            <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 60)">1분</button>
-            <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 180)">3분</button>
-            <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 300)">5분</button>
-            <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 600)">10분</button>
-          </div>
-          <div style="border-top:1px solid #E2E8F0; padding-top:6px; display:flex; flex-direction:column; gap:5px; font-size:0.76em;">
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:space-between;">
-              <button class="tk-mini-btn ${warnOn ? 'warn' : ''}" style="padding:3px 8px;" onclick="toggleTimerAlarm('${w.id}', 'warn')">경고알람 ${warnOn ? 'ON' : 'OFF'}</button>
-              <div style="display:flex; align-items:center; gap:3px;">
-                <input type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)"
-                  style="width:42px; padding:2px 4px; text-align:center; font-weight:700;">
-                <span>초 전부터</span>
-                <input type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)"
-                  style="width:38px; padding:2px 4px; text-align:center; font-weight:700;">
-                <span>초간</span>
-              </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:space-between;">
-              <button class="tk-mini-btn ${endOn ? 'primary' : ''}" style="padding:3px 8px;" onclick="toggleTimerAlarm('${w.id}', 'end')">종료알람 ${endOn ? 'ON' : 'OFF'}</button>
-              <div style="display:flex; align-items:center; gap:4px;">
-                <input type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)"
-                  style="width:38px; padding:2px 4px; text-align:center; font-weight:700;">
-                <span>초간</span>
-                <select class="tk-board-select" onchange="updateTimerSound('${w.id}', this.value)">
-                  <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
-                  <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
-                  <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
-                  <option value="cuckoo" ${endSound === 'cuckoo' ? 'selected' : ''}>뻐꾹시계</option>
-                </select>
-                <button class="tk-mini-btn" style="padding:3px 7px;" onclick="previewTimerSound('${w.id}')">듣기</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ` : ''}
       <div id="tm_disp_${w.id}" class="tk-timer-display ${rt.ended ? 'ended' : ''}">
         <span id="tm_txt_${w.id}">${isTimer ? formatSecDisplay(rt.remainMs) : formatMsDisplay(rt.elapsedMs)}</span>
         ${isTimer ? `
@@ -171,6 +124,70 @@ function renderTimerBody(w, body) {
       </div>
     </div>
   `;
+
+  if (typeof syncWidgetExternalPanel === 'function') {
+    const extHtml = `
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:0.8em; font-weight:700; color:#475569;">시간 설정</div>
+        <div class="tk-btn-row" style="align-items:center;">
+          <input id="tm_min_${w.id}" type="number" min="0" max="99" value="${curMin}"
+            style="width:54px; padding:5px; text-align:center; font-weight:700; font-size:0.86em;">
+          <span style="font-size:0.8em; font-weight:700;">분</span>
+          <input id="tm_sec_${w.id}" type="number" min="0" max="59" value="${curSec}"
+            style="width:54px; padding:5px; text-align:center; font-weight:700; font-size:0.86em;">
+          <span style="font-size:0.8em; font-weight:700;">초</span>
+          <button class="tk-mini-btn primary" onclick="applyCustomTimer('${w.id}')">적용</button>
+        </div>
+        <div class="tk-btn-row">
+          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 60)">1분</button>
+          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 180)">3분</button>
+          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 300)">5분</button>
+          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 600)">10분</button>
+        </div>
+      </div>
+      <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.8em; font-weight:700; color:#475569;">경고 알람</span>
+          <button class="tk-mini-btn ${warnOn ? 'warn' : ''}" onclick="toggleTimerAlarm('${w.id}', 'warn')">${warnOn ? 'ON' : 'OFF'}</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
+          <span>종료</span>
+          <input type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)"
+            style="width:52px; padding:4px; text-align:center; font-weight:700;">
+          <span>초 전부터</span>
+          <input type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)"
+            style="width:44px; padding:4px; text-align:center; font-weight:700;">
+          <span>초간</span>
+        </div>
+      </div>
+      <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.8em; font-weight:700; color:#475569;">종료 알람</span>
+          <button class="tk-mini-btn ${endOn ? 'primary' : ''}" onclick="toggleTimerAlarm('${w.id}', 'end')">${endOn ? 'ON' : 'OFF'}</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; font-size:0.8em; flex-wrap:wrap;">
+          <input type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)"
+            style="width:46px; padding:4px; text-align:center; font-weight:700;">
+          <span>초간</span>
+          <select class="tk-board-select" style="flex:1;" onchange="updateTimerSound('${w.id}', this.value)">
+            <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
+            <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
+            <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
+            <option value="cuckoo" ${endSound === 'cuckoo' ? 'selected' : ''}>뻐꾹시계</option>
+          </select>
+          <button class="tk-mini-btn" onclick="previewTimerSound('${w.id}')">듣기</button>
+        </div>
+      </div>
+    `;
+    syncWidgetExternalPanel(w, {
+      open: Boolean(isTimer && w.data.showSettings),
+      title: '타이머 설정',
+      onCloseCode: `toggleTimerSettings('${w.id}')`,
+      defaultW: 310,
+      defaultH: 330,
+      html: extHtml
+    });
+  }
 }
 
 function toggleTimerSettings(id) {
@@ -242,7 +259,6 @@ function setTimerPreset(id, sec) {
   timerRuntime[id].ended = false;
   timerRuntime[id].remainMs = sec * 1000;
   w.data.totalSec = sec;
-  w.data.showSettings = false;
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -497,25 +513,39 @@ function renderDdayBody(w, body) {
       <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" style="position:absolute; top:10px; right:10px;" onclick="toggleDdaySettings('${w.id}')" title="일정 설정">
         ${gearIcon}
       </button>
-      ${w.data.showSettings ? `
-        <div style="display:flex; flex-direction:column; justify-content:center; gap:8px; padding:10px 6px;">
-          <input id="dd_lbl_${w.id}" type="text" value="${escapeTkHtml(w.data.label || '')}" placeholder="일정 제목"
-            style="width:100%; padding:7px 10px; font-weight:700; text-align:center;">
-          <input id="dd_dt_${w.id}" type="date" value="${escapeTkHtml(w.data.targetDate || '')}"
-            style="width:100%; padding:6px 10px; font-size:0.85em; text-align:center;">
-          <div style="display:flex; justify-content:center; margin-top:2px;">
-            <button class="tk-pill-btn" onclick="saveDdaySettings('${w.id}')">적용</button>
-          </div>
-        </div>
-      ` : `
-        <div class="tk-dday-stage">
-          <div class="tk-dday-num">${dText}</div>
-          <div class="tk-dday-label">${escapeTkHtml(w.data.label || '일정을 설정하세요')}</div>
-          <div class="tk-dday-date">${escapeTkHtml(w.data.targetDate || '')}</div>
-        </div>
-      `}
+      <div class="tk-dday-stage">
+        <div class="tk-dday-num">${dText}</div>
+        <div class="tk-dday-label">${escapeTkHtml(w.data.label || '일정을 설정하세요')}</div>
+        <div class="tk-dday-date">${escapeTkHtml(w.data.targetDate || '')}</div>
+      </div>
     </div>
   `;
+
+  if (typeof syncWidgetExternalPanel === 'function') {
+    syncWidgetExternalPanel(w, {
+      open: Boolean(w.data.showSettings),
+      title: '디데이 설정',
+      onCloseCode: `toggleDdaySettings('${w.id}')`,
+      defaultW: 280,
+      defaultH: 260,
+      html: `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <label style="font-size:0.8em; font-weight:700; color:#475569;">일정 제목</label>
+          <input id="dd_lbl_${w.id}" type="text" placeholder="일정 제목"
+            style="width:100%; padding:8px 10px; font-weight:700; font-size:0.86em;">
+          <label style="font-size:0.8em; font-weight:700; color:#475569;">목표 날짜</label>
+          <input id="dd_dt_${w.id}" type="date" style="width:100%; padding:7px 10px; font-size:0.86em;">
+          <button class="tk-mini-btn primary" style="margin-top:6px; padding:8px;" onclick="saveDdaySettings('${w.id}')">적용</button>
+        </div>
+      `,
+      onMount: () => {
+        const lbl = document.getElementById('dd_lbl_' + w.id);
+        const dt = document.getElementById('dd_dt_' + w.id);
+        if (lbl) lbl.value = w.data.label || '';
+        if (dt) dt.value = w.data.targetDate || '';
+      }
+    });
+  }
 }
 
 function toggleDdaySettings(id) {
@@ -861,8 +891,7 @@ function renderQrBody(w, body) {
   const label = w.data.label !== undefined ? w.data.label : '배움 원정대 접속';
   const curW = w.maximized ? window.innerWidth : w.w;
   const curH = w.maximized ? window.innerHeight : w.h;
-  const reserveH = w.data.showSettings ? 210 : 115;
-  const size = Math.max(90, Math.min(curW - 48, curH - reserveH));
+  const size = Math.max(90, Math.min(curW - 48, curH - 105));
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
 
   body.innerHTML = `
@@ -873,17 +902,6 @@ function renderQrBody(w, body) {
       <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" style="position:absolute; top:10px; right:10px;" onclick="toggleQrSettings('${w.id}')" title="QR 주소 설정">
         ${gearIcon}
       </button>
-      ${w.data.showSettings ? `
-        <div class="tk-timer-drawer" style="width:100%;">
-          <input id="qr_lbl_${w.id}" type="text" value="${escapeTkHtml(label)}" placeholder="안내 제목 (예: 설문 참여)"
-            style="width:100%; padding:5px 8px; font-size:0.8em; font-weight:700;">
-          <div style="display:flex; gap:5px; width:100%;">
-            <input id="qr_in_${w.id}" type="text" value="${escapeTkHtml(url)}" placeholder="공유할 URL 입력"
-              style="flex:1; min-width:0; padding:5px 8px; font-size:0.78em;">
-            <button class="tk-mini-btn primary" onclick="updateQrUrl('${w.id}')">생성</button>
-          </div>
-        </div>
-      ` : ''}
       <div id="qr_box_${w.id}" style="flex:1; display:flex; align-items:center; justify-content:center; padding:4px;"></div>
     </div>
   `;
@@ -893,6 +911,33 @@ function renderQrBody(w, body) {
     new QRCode(box, { text: url, width: size, height: size });
   } else if (box) {
     box.innerHTML = '<div style="font-size:0.8em; color:#EF4444;">QR 라이브러리를 불러오지 못했습니다.</div>';
+  }
+
+  if (typeof syncWidgetExternalPanel === 'function') {
+    syncWidgetExternalPanel(w, {
+      open: Boolean(w.data.showSettings),
+      title: 'QR 코드 설정',
+      onCloseCode: `toggleQrSettings('${w.id}')`,
+      defaultW: 300,
+      defaultH: 260,
+      html: `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <label style="font-size:0.8em; font-weight:700; color:#475569;">안내 제목</label>
+          <input id="qr_lbl_${w.id}" type="text" placeholder="안내 제목 (예: 설문 참여)"
+            style="width:100%; padding:7px 10px; font-size:0.85em; font-weight:700;">
+          <label style="font-size:0.8em; font-weight:700; color:#475569;">공유할 URL</label>
+          <input id="qr_in_${w.id}" type="text" placeholder="https://..."
+            style="width:100%; padding:7px 10px; font-size:0.82em;">
+          <button class="tk-mini-btn primary" style="margin-top:6px; padding:8px;" onclick="updateQrUrl('${w.id}')">생성</button>
+        </div>
+      `,
+      onMount: () => {
+        const lbl = document.getElementById('qr_lbl_' + w.id);
+        const inp = document.getElementById('qr_in_' + w.id);
+        if (lbl) lbl.value = label;
+        if (inp) inp.value = url;
+      }
+    });
   }
 }
 
