@@ -35,26 +35,24 @@ function updateTeacherBtnUI() {
     }
 }
 
-// 🧰 교실 툴킷 별도 팝업 실행 (window.open 차단 시 <a> 기본 새 탭으로 폴백)
-function openClassroomToolkit(e) {
-    if (!checkTeacherAuth()) {
-        if (e) e.preventDefault();
-        return false;
-    }
+// 교실 툴킷 독립 팝업창 실행
+function openClassroomToolkit() {
+    if (!checkTeacherAuth()) return false;
     window.isTeacherMode = true;
-    const w = Math.min(1360, window.screen.availWidth - 60);
-    const h = Math.min(840, window.screen.availHeight - 60);
-    const win = window.open(
-        'toolkit.html',
-        'learningExplorerToolkit',
-        `width=${w},height=${h},left=30,top=30,resizable=yes,scrollbars=no`
-    );
+    const w = Math.min(1380, window.screen.availWidth - 40);
+    const h = Math.min(860, window.screen.availHeight - 50);
+    const features = `popup=yes,width=${w},height=${h},left=20,top=20,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=no`;
+    const win = window.open('toolkit.html', 'learningExplorerToolkit', features);
     if (win) {
-        if (e) e.preventDefault();
-        return false;
+        win.focus();
+        return true;
     }
-    // window.open이 null로 막히면 <a href="toolkit.html" target="_blank"> 기본 동작으로 새 탭 열기
-    return true;
+    showUiAlert(
+        '팝업 차단 안내',
+        '브라우저에서 팝업창이 차단되었습니다.<br>주소창 오른쪽의 [팝업 허용]을 켜시거나 아래 링크로 열어주세요.<br><br><a href="toolkit.html" target="_blank" style="color:var(--Highlight); font-weight:bold;">새 창으로 툴킷 열기</a>',
+        ''
+    );
+    return false;
 }
 
 function disableTeacherMode() {

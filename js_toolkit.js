@@ -6,19 +6,74 @@ let tkStudents = [];
 let tkSkins = [];
 
 const TOOLKIT_THEMES = {
-  indigo:   { name: '인디고 밤하늘', bg: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 45%, #0F172A 100%)', text: '#F8FAFC' },
-  slate:    { name: '모던 슬레이트', bg: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', text: '#F8FAFC' },
+  slate:    { name: '모던 슬레이트', bg: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)', text: '#F8FAFC' },
+  indigo:   { name: '인디고 밤하늘', bg: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 50%, #0F172A 100%)', text: '#F8FAFC' },
   chalk:    { name: '칠판 그린', bg: 'linear-gradient(135deg, #14532D 0%, #064E3B 100%)', text: '#F8FAFC' },
-  lavender: { name: '소프트 라벤더', bg: 'linear-gradient(135deg, #EDE9FE 0%, #DDD6FE 100%)', text: '#1E293B' },
-  cream:    { name: '빈티지 크림', bg: 'linear-gradient(135deg, #FDFBF7 0%, #E2E8F0 100%)', text: '#1E293B' },
-  sky:      { name: '스카이 블루', bg: 'linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 100%)', text: '#1E293B' }
+  lavender: { name: '소프트 라벤더', bg: 'linear-gradient(135deg, #F3F0FF 0%, #E5DEFF 100%)', text: '#1E293B' },
+  cream:    { name: '빈티지 크림', bg: 'linear-gradient(135deg, #FAF8F5 0%, #E8E3DA 100%)', text: '#1E293B' },
+  sky:      { name: '스카이 블루', bg: 'linear-gradient(135deg, #EEF6FB 0%, #DCECF7 100%)', text: '#1E293B' }
 };
 
+const DEFAULT_FAVORITES = ['clock', 'timer', 'memo', 'pick', 'seat'];
 const FONT_SCALE_MAP = { 1: 0.95, 2: 1.1, 3: 1.25, 4: 1.45, 5: 1.65 };
+
+const TOOLKIT_TOOLS = [
+  { type: 'clock',     label: '시계',     multi: false },
+  { type: 'memo',      label: '메모',     multi: true },
+  { type: 'timer',     label: '타이머',   multi: false },
+  { type: 'dday',      label: '디데이',   multi: false },
+  { type: 'checklist', label: '체크',     multi: false },
+  { type: 'dice',      label: '주사위',   multi: false },
+  { type: 'qr',        label: 'QR코드',   multi: false },
+  { type: 'board',     label: '판서',     multi: true },
+  { type: 'pick',      label: '뽑기',     multi: false },
+  { type: 'race',      label: '핀볼',     multi: false },
+  { type: 'wheel',     label: '돌림판',   multi: false },
+  { type: 'seat',      label: '자리배치', multi: false },
+  { type: 'plaza',     label: '길드광장', multi: false }
+];
+
+const TK_SVG = (d, size = 18) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+
+const TK_ICONS = {
+  clock:      TK_SVG('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>'),
+  memo:       TK_SVG('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/>'),
+  timer:      TK_SVG('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/><path d="M12 2v3"/>'),
+  dday:       TK_SVG('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
+  checklist:  TK_SVG('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),
+  dice:       TK_SVG('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>'),
+  qr:         TK_SVG('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M17 17h4v4h-4z"/>'),
+  board:      TK_SVG('<rect x="3" y="4" width="18" height="13" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'),
+  pick:       TK_SVG('<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>'),
+  race:       TK_SVG('<circle cx="7" cy="17" r="3"/><circle cx="17" cy="7" r="3"/><path d="M7 14V6h7"/>'),
+  wheel:      TK_SVG('<circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2"/>'),
+  seat:       TK_SVG('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'),
+  plaza:      TK_SVG('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  grid:       TK_SVG('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+  settings:   TK_SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+  fullscreen: TK_SVG('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>'),
+  pin:        TK_SVG('<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>', 14),
+  maximize:   TK_SVG('<rect x="4" y="4" width="16" height="16" rx="2"/>', 14),
+  restore:    TK_SVG('<rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h9"/>', 14),
+  close:      TK_SVG('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 15),
+  resize:     TK_SVG('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>', 14)
+};
+
+let dockExpanded = false;
+let customBgDataUrl = '';
 
 let toolkitState = {
   topZ: 10,
-  settings: { fontScale: 3, theme: 'indigo' },
+  settings: {
+    fontScale: 3,
+    theme: 'slate',
+    dockPosition: 'bottom',
+    favorites: [...DEFAULT_FAVORITES],
+    expandRows: 2,
+    bgOverlay: 25,
+    hasCustomBg: false
+  },
   savedData: {},
   savedLayout: {},
   seatSlots: [],
@@ -82,13 +137,30 @@ async function verifyToolkitPin() {
 
 async function startToolkit() {
   loadToolkitState();
+  if (toolkitState.settings.hasCustomBg) {
+    customBgDataUrl = await loadCustomBgFromDb().catch(() => '');
+  }
   applyToolkitSettings();
+  renderDock();
   renderAllWidgets();
+
+  const desktop = document.getElementById('tkDesktop');
+  if (desktop && !desktop._boundCloseExpand) {
+    desktop._boundCloseExpand = true;
+    desktop.addEventListener('pointerdown', (e) => {
+      if (dockExpanded && !e.target.closest('.tk-window')) {
+        dockExpanded = false;
+        renderDock();
+      }
+    });
+  }
+
+  document.addEventListener('fullscreenchange', () => renderDock());
+
   if (clockInterval) clearInterval(clockInterval);
   clockInterval = setInterval(updateClockWidgets, 1000);
 
   await loadToolkitStudents();
-  // 학생 데이터를 받아온 뒤 명단 기반 위젯 다시 그리기
   toolkitState.widgets.forEach(w => {
     if (['pick', 'race', 'wheel', 'seat'].includes(w.type)) {
       renderWidgetBody(w);
@@ -133,19 +205,150 @@ function getStudentAvatarUrl(student) {
   return (skinObj && skinObj.skin_url) ? skinObj.skin_url : 'https://drive.google.com/thumbnail?id=1uoFPxFfpUaxE3eZCbrVU8oEvQLyQTg9b&sz=w200';
 }
 
+function openToolkitBgDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('learning_explorer_toolkit_bg_db', 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('wallpapers')) {
+        req.result.createObjectStore('wallpapers');
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveCustomBgToDb(dataUrl) {
+  const db = await openToolkitBgDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('wallpapers', 'readwrite');
+    tx.objectStore('wallpapers').put(dataUrl, 'custom_bg');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function loadCustomBgFromDb() {
+  const db = await openToolkitBgDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('wallpapers', 'readonly');
+    const req = tx.objectStore('wallpapers').get('custom_bg');
+    req.onsuccess = () => resolve(req.result || '');
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deleteCustomBgFromDb() {
+  const db = await openToolkitBgDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('wallpapers', 'readwrite');
+    tx.objectStore('wallpapers').delete('custom_bg');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 function applyToolkitSettings() {
-  const settings = toolkitState.settings || { fontScale: 3, theme: 'indigo' };
+  const settings = toolkitState.settings || {};
   const scale = FONT_SCALE_MAP[settings.fontScale] || 1.25;
   document.documentElement.style.setProperty('--tk-font-scale', scale);
 
-  const theme = TOOLKIT_THEMES[settings.theme] || TOOLKIT_THEMES.indigo;
+  const theme = TOOLKIT_THEMES[settings.theme] || TOOLKIT_THEMES.slate;
   document.body.style.background = theme.bg;
+
+  const bgLayer = document.getElementById('tkBgLayer');
+  const bgOverlay = document.getElementById('tkBgOverlay');
+  if (bgLayer && bgOverlay) {
+    if (settings.hasCustomBg && customBgDataUrl) {
+      bgLayer.style.backgroundImage = `url("${customBgDataUrl}")`;
+      bgLayer.style.display = 'block';
+      const alpha = Math.min(0.7, Math.max(0, (Number(settings.bgOverlay ?? 25) || 0) / 100));
+      bgOverlay.style.background = `rgba(15, 23, 42, ${alpha})`;
+      bgOverlay.style.display = 'block';
+    } else {
+      bgLayer.style.backgroundImage = '';
+      bgLayer.style.display = 'none';
+      bgOverlay.style.display = 'none';
+    }
+  }
 
   const dockWrap = document.getElementById('tkDockWrap');
   const dockToggle = document.getElementById('tkDockToggle');
   const hidden = Boolean(toolkitState.dockHidden);
-  if (dockWrap) dockWrap.classList.toggle('collapsed', hidden);
-  if (dockToggle) dockToggle.innerText = hidden ? '메뉴바 보이기' : '메뉴바 숨기기';
+  const pos = ['bottom', 'left', 'right'].includes(settings.dockPosition) ? settings.dockPosition : 'bottom';
+  const rows = Number(settings.expandRows) === 1 ? 1 : 2;
+
+  if (dockWrap) {
+    dockWrap.setAttribute('data-pos', pos);
+    dockWrap.setAttribute('data-rows', String(rows));
+    dockWrap.setAttribute('data-expanded', dockExpanded ? 'true' : 'false');
+    dockWrap.classList.toggle('collapsed', hidden);
+  }
+  if (dockToggle) {
+    dockToggle.innerText = hidden ? '메뉴 보이기' : '메뉴 숨기기';
+  }
+}
+
+function renderDock() {
+  const settings = toolkitState.settings || {};
+  const favs = Array.isArray(settings.favorites) && settings.favorites.length > 0
+    ? settings.favorites
+    : DEFAULT_FAVORITES;
+
+  const visibleTools = dockExpanded
+    ? TOOLKIT_TOOLS
+    : TOOLKIT_TOOLS.filter(t => favs.includes(t.type));
+
+  const grid = document.getElementById('tkDockGrid');
+  const actions = document.getElementById('tkDockActions');
+  if (!grid || !actions) return;
+
+  grid.innerHTML = visibleTools.map(t => {
+    const clickFn = t.type === 'memo'
+      ? 'createMemoWidget()'
+      : (t.type === 'board' ? 'createBoardWidget()' : `toggleWidget('${t.type}')`);
+    return `
+      <button class="tk-tool-btn" data-type="${t.type}" onclick="${clickFn}" title="${t.label}">
+        ${t.multi ? '<span class="tk-plus">+</span>' : ''}
+        ${TK_ICONS[t.icon || t.type] || ''}
+        <span>${t.label}</span>
+      </button>
+    `;
+  }).join('');
+
+  const isFs = Boolean(document.fullscreenElement);
+  actions.innerHTML = `
+    <button class="tk-tool-btn util ${dockExpanded ? 'on' : ''}" onclick="toggleDockExpand()" title="${dockExpanded ? '즐겨찾기만 보기' : '전체 도구 보기'}">
+      ${TK_ICONS.grid}
+      <span>${dockExpanded ? '접기' : '전체'}</span>
+    </button>
+    <button class="tk-tool-btn util" onclick="openSettingsModal()" title="툴킷 설정">
+      ${TK_ICONS.settings}
+      <span>설정</span>
+    </button>
+    <button class="tk-tool-btn util ${isFs ? 'on' : ''}" onclick="toggleToolkitFullscreen()" title="전체화면 전환">
+      ${TK_ICONS.fullscreen}
+      <span>${isFs ? '창모드' : '전체화면'}</span>
+    </button>
+  `;
+
+  applyToolkitSettings();
+  syncDockActiveState();
+}
+
+function toggleDockExpand() {
+  dockExpanded = !dockExpanded;
+  renderDock();
+}
+
+function toggleToolkitFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      console.warn('전체화면 전환 실패:', err);
+    });
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
 }
 
 function toggleToolkitDock() {
@@ -157,15 +360,39 @@ function toggleToolkitDock() {
 // ==========================================
 // 2. 상태 저장 / 불러오기 / 초기화
 // ==========================================
+function normalizeToolkitSettings(raw) {
+  const s = Object.assign({
+    fontScale: 3,
+    theme: 'slate',
+    dockPosition: 'bottom',
+    favorites: [...DEFAULT_FAVORITES],
+    expandRows: 2,
+    bgOverlay: 25,
+    hasCustomBg: false
+  }, raw || {});
+
+  const validTypes = TOOLKIT_TOOLS.map(t => t.type);
+  s.favorites = (Array.isArray(s.favorites) ? s.favorites : DEFAULT_FAVORITES)
+    .filter((t, idx, arr) => validTypes.includes(t) && arr.indexOf(t) === idx)
+    .slice(0, 5);
+  if (s.favorites.length === 0) s.favorites = ['clock'];
+  if (!['bottom', 'left', 'right'].includes(s.dockPosition)) s.dockPosition = 'bottom';
+  s.expandRows = Number(s.expandRows) === 1 ? 1 : 2;
+  return s;
+}
+
 function loadToolkitState() {
   try {
     const saved = JSON.parse(localStorage.getItem(TOOLKIT_STORAGE_KEY) || 'null');
     if (saved && Array.isArray(saved.widgets)) {
       toolkitState = saved;
-      if (!toolkitState.settings) toolkitState.settings = { fontScale: 3, theme: 'indigo' };
+      toolkitState.settings = normalizeToolkitSettings(saved.settings);
       if (!toolkitState.savedData) toolkitState.savedData = {};
       if (!toolkitState.savedLayout) toolkitState.savedLayout = {};
       if (!Array.isArray(toolkitState.seatSlots)) toolkitState.seatSlots = [];
+      toolkitState.widgets.forEach(w => {
+        if (w.type === 'pick' && w.title === '랜덤 뽑기') w.title = '뽑기';
+      });
       return;
     }
   } catch (e) {
@@ -173,10 +400,9 @@ function loadToolkitState() {
   }
 
   const defaultScale = FONT_SCALE_MAP[3] || 1.25;
-  // 최초 실행 시 기본 위젯 2개 배치
   toolkitState = {
     topZ: 12,
-    settings: { fontScale: 3, theme: 'indigo' },
+    settings: normalizeToolkitSettings(),
     savedData: {},
     savedLayout: {},
     seatSlots: [],
@@ -198,12 +424,10 @@ function resetToolkitLayout() {
     delete timerRuntime[id];
   });
 
-  // 현재 설정(글자 크기 배율·테마)과 저장된 슬롯/단일 위젯 데이터는 보존하고 창 배치만 초기화
-  const curSettings = toolkitState.settings || { fontScale: 3, theme: 'indigo' };
+  const curSettings = normalizeToolkitSettings(toolkitState.settings);
   const curSavedData = toolkitState.savedData || {};
   const curSeatSlots = toolkitState.seatSlots || [];
 
-  // 현재 열려 있던 단일 위젯 데이터도 보존
   toolkitState.widgets.forEach(w => {
     if (w.type !== 'memo' && w.type !== 'board') {
       curSavedData[w.type] = JSON.parse(JSON.stringify(w.data || {}));
@@ -246,7 +470,7 @@ function toggleWidget(type) {
     checklist: { title: '체크리스트', w: 300, h: 320, data: { items: [] } },
     dice:      { title: '주사위', w: 240, h: 260, data: { count: 1, values: [1] } },
     qr:        { title: 'QR 코드', w: 270, h: 320, data: { url: getDefaultGameUrl() } },
-    pick:      { title: '랜덤 뽑기', w: 340, h: 360, data: { noDup: true, excluded: [], picked: [], lastWinner: '', showFilter: false } },
+    pick:      { title: '뽑기', w: 620, h: 460, data: { mode: 'home', noDup: true, excluded: [], picked: [], lastWinner: '', showFilter: false, capsuleOrder: [], capsuleOpened: [], capsuleShuffled: false } },
     race:      { title: '핀볼 레이스', w: 660, h: 540, data: { excluded: [], weights: {}, targetRank: '1', winner: '', results: [], showFilter: false } },
     wheel:     { title: '돌림판', w: 380, h: 430, data: { itemsText: '발표 1\n발표 2\n보너스!\n한 번 더!', angle: 0, winner: '', showEdit: false } },
     seat:      { title: '자리 바꾸기', w: 660, h: 480, data: { layoutMode: 'group', groupCount: 3, lineCount: 5, rowCount: 6, revealMode: 'instant', seats: [], activeSeats: [], lockedIdx: [] } },
@@ -415,13 +639,19 @@ function renderAllWidgets() {
       <div class="tk-win-header">
         <span>${w.title}</span>
         <div class="tk-win-actions">
-          <button class="tk-win-btn ${w.pinned ? 'active' : ''}" onclick="togglePinWidget('${w.id}')" title="항상 위">고정</button>
-          <button class="tk-win-btn ${w.maximized ? 'active' : ''}" onclick="toggleMaximizeWidget('${w.id}')" title="${w.maximized ? '원래 크기' : '최대화'}">${w.maximized ? '복원' : '□'}</button>
-          <button class="tk-win-close" onclick="closeWidget('${w.id}')">&times;</button>
+          <button class="tk-win-icon-btn ${w.pinned ? 'active' : ''}" onclick="togglePinWidget('${w.id}')" title="항상 위 고정">
+            ${TK_ICONS.pin}
+          </button>
+          <button class="tk-win-icon-btn ${w.maximized ? 'active' : ''}" onclick="toggleMaximizeWidget('${w.id}')" title="${w.maximized ? '원래 크기' : '최대화'}">
+            ${w.maximized ? TK_ICONS.restore : TK_ICONS.maximize}
+          </button>
+          <button class="tk-win-icon-btn close" onclick="closeWidget('${w.id}')" title="닫기">
+            ${TK_ICONS.close}
+          </button>
         </div>
       </div>
       <div class="tk-win-body" id="body_${w.id}"></div>
-      ${w.maximized ? '' : '<div class="tk-resize-handle"></div>'}
+      ${w.maximized ? '' : `<div class="tk-resize-handle" title="드래그하여 창 크기 조절">${TK_ICONS.resize}</div>`}
     `;
 
     win.addEventListener('pointerdown', () => bringToFront(w.id));
@@ -515,7 +745,7 @@ function renderWidgetBody(w) {
 // 기본 위젯 구현부는 js_toolkit_basic.js로 분리됨
 
 // ==========================================
-// 6. 기본 설정 모달 (글자 크기 5단계 · 배경 테마)
+// 6. 기본 설정 모달 (독 위치 · 줄 수 · 즐겨찾기 · 글자 크기 · 배경)
 // ==========================================
 function openSettingsModal() {
   renderSettingsModal();
@@ -527,21 +757,92 @@ function closeSettingsModal() {
 }
 
 function renderSettingsModal() {
-  const settings = toolkitState.settings || { fontScale: 3, theme: 'indigo' };
-  const fontContainer = document.getElementById('tkFontScaleBtns');
-  const themeContainer = document.getElementById('tkThemeBtns');
+  const settings = normalizeToolkitSettings(toolkitState.settings);
+  toolkitState.settings = settings;
+
+  const posMap = [
+    { key: 'bottom', label: '하단' },
+    { key: 'left',   label: '좌측' },
+    { key: 'right',  label: '우측' }
+  ];
+  document.getElementById('tkDockPosBtns').innerHTML = posMap.map(p =>
+    `<button class="tk-seg-btn ${settings.dockPosition === p.key ? 'active' : ''}" onclick="setDockPosition('${p.key}')">${p.label}</button>`
+  ).join('');
+
+  document.getElementById('tkExpandRowBtns').innerHTML = [1, 2].map(r =>
+    `<button class="tk-seg-btn ${settings.expandRows === r ? 'active' : ''}" onclick="setDockExpandRows(${r})">${r}줄로 펼치기</button>`
+  ).join('');
+
+  const favs = settings.favorites || [];
+  document.getElementById('tkFavCount').innerText = `${favs.length} / 5`;
+  document.getElementById('tkFavBtns').innerHTML = TOOLKIT_TOOLS.map(t => {
+    const isFav = favs.includes(t.type);
+    return `<button class="tk-fav-chip ${isFav ? 'active' : ''}" onclick="toggleFavoriteTool('${t.type}')">${t.label}</button>`;
+  }).join('');
 
   let fHtml = '';
   for (let lv = 1; lv <= 5; lv++) {
     const active = Number(settings.fontScale) === lv;
-    fHtml += `<button class="tk-mini-btn ${active ? 'primary' : ''}" style="flex:1; padding:8px 0;" onclick="setFontScale(${lv})">${lv}단계</button>`;
+    fHtml += `<button class="tk-seg-btn ${active ? 'active' : ''}" onclick="setFontScale(${lv})">${lv}단계</button>`;
   }
-  fontContainer.innerHTML = fHtml;
+  document.getElementById('tkFontScaleBtns').innerHTML = fHtml;
 
-  themeContainer.innerHTML = Object.entries(TOOLKIT_THEMES).map(([key, t]) => {
-    const active = settings.theme === key ? 'active' : '';
+  document.getElementById('tkThemeBtns').innerHTML = Object.entries(TOOLKIT_THEMES).map(([key, t]) => {
+    const active = !settings.hasCustomBg && settings.theme === key ? 'active' : '';
     return `<button class="tk-theme-btn ${active}" style="background:${t.bg}; color:${t.text};" onclick="setToolkitTheme('${key}')">${t.name}</button>`;
   }).join('');
+
+  const clearBtn = document.getElementById('tkBgClearBtn');
+  const ovRow = document.getElementById('tkBgOverlayRow');
+  const ovRange = document.getElementById('tkBgOverlayRange');
+  const ovVal = document.getElementById('tkBgOverlayVal');
+  const hasImg = Boolean(settings.hasCustomBg && customBgDataUrl);
+
+  if (clearBtn) clearBtn.style.display = hasImg ? 'inline-block' : 'none';
+  if (ovRow) ovRow.style.display = hasImg ? 'flex' : 'none';
+  if (ovRange && ovVal) {
+    const pct = Number(settings.bgOverlay ?? 25) || 0;
+    ovRange.value = pct;
+    ovVal.innerText = pct + '%';
+  }
+}
+
+function setDockPosition(pos) {
+  toolkitState.settings.dockPosition = pos;
+  saveToolkitState();
+  renderDock();
+  renderSettingsModal();
+}
+
+function setDockExpandRows(rows) {
+  toolkitState.settings.expandRows = rows;
+  saveToolkitState();
+  renderDock();
+  renderSettingsModal();
+}
+
+function toggleFavoriteTool(type) {
+  const favs = toolkitState.settings.favorites || [];
+  const idx = favs.indexOf(type);
+  if (idx > -1) {
+    if (favs.length <= 1) return;
+    favs.splice(idx, 1);
+  } else {
+    if (favs.length >= 5) {
+      const cntEl = document.getElementById('tkFavCount');
+      if (cntEl) {
+        cntEl.innerText = '최대 5개까지 선택 가능';
+        cntEl.style.color = '#DC2626';
+        setTimeout(() => { renderSettingsModal(); }, 1200);
+      }
+      return;
+    }
+    favs.push(type);
+  }
+  toolkitState.settings.favorites = favs;
+  saveToolkitState();
+  renderDock();
+  renderSettingsModal();
 }
 
 function setFontScale(level) {
@@ -551,10 +852,9 @@ function setFontScale(level) {
   const nextScale = FONT_SCALE_MAP[level] || 1.25;
   const ratio = nextScale / prevScale;
 
-  // 열려 있는 위젯 창 크기도 글자 크기 비율에 맞춰 함께 조절
   toolkitState.widgets.forEach(w => {
-    w.w = Math.max(190, Math.round(w.w * ratio));
-    w.h = Math.max(140, Math.round(w.h * ratio));
+    w.w = Math.max(210, Math.round(w.w * ratio));
+    w.h = Math.max(150, Math.round(w.h * ratio));
   });
 
   toolkitState.settings.fontScale = level;
@@ -565,8 +865,71 @@ function setFontScale(level) {
 }
 
 function setToolkitTheme(themeKey) {
-  if (!toolkitState.settings) toolkitState.settings = {};
   toolkitState.settings.theme = themeKey;
+  toolkitState.settings.hasCustomBg = false;
+  applyToolkitSettings();
+  saveToolkitState();
+  renderSettingsModal();
+}
+
+function handleBgFileUpload(input) {
+  const file = input && input.files && input.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = async () => {
+      const maxW = 1920;
+      const maxH = 1080;
+      let w = img.width;
+      let h = img.height;
+      const ratio = Math.min(1, maxW / w, maxH / h);
+      w = Math.round(w * ratio);
+      h = Math.round(h * ratio);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const compressed = canvas.toDataURL('image/jpeg', 0.85);
+      try {
+        await saveCustomBgToDb(compressed);
+        customBgDataUrl = compressed;
+        toolkitState.settings.hasCustomBg = true;
+        applyToolkitSettings();
+        saveToolkitState();
+        renderSettingsModal();
+      } catch (e) {
+        console.error('로컬 배경 저장 실패:', e);
+      }
+      input.value = '';
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function previewBgOverlay(val) {
+  const pct = Number(val) || 0;
+  const valEl = document.getElementById('tkBgOverlayVal');
+  const ov = document.getElementById('tkBgOverlay');
+  if (valEl) valEl.innerText = pct + '%';
+  if (ov) ov.style.background = `rgba(15, 23, 42, ${pct / 100})`;
+}
+
+function saveBgOverlay(val) {
+  toolkitState.settings.bgOverlay = Number(val) || 0;
+  applyToolkitSettings();
+  saveToolkitState();
+}
+
+async function removeCustomBg() {
+  await deleteCustomBgFromDb().catch(() => {});
+  customBgDataUrl = '';
+  toolkitState.settings.hasCustomBg = false;
   applyToolkitSettings();
   saveToolkitState();
   renderSettingsModal();

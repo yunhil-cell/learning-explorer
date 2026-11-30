@@ -41,143 +41,309 @@
       --tk-font-scale: 1;
     }
 
+    /* 커스텀 배경 이미지 & 어둡기 오버레이 */
+    #tkBgLayer {
+      position: fixed;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      pointer-events: none;
+      z-index: 0;
+      display: none;
+    }
+    #tkBgOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.25);
+      pointer-events: none;
+      z-index: 1;
+      display: none;
+    }
+
     /* 데스크톱 위젯 도화지 */
     #tkDesktop {
       position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       overflow: hidden;
       font-size: calc(18px * var(--tk-font-scale));
     }
 
-    /* 우측 도구 도크 및 숨기기/보이기 손잡이 */
+    /* 모던 스크롤바 & 기본 폼 요소 정리 */
+    .tk-win-body ::-webkit-scrollbar,
+    .tk-dock ::-webkit-scrollbar,
+    .tk-settings-card ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .tk-win-body ::-webkit-scrollbar-thumb,
+    .tk-dock ::-webkit-scrollbar-thumb,
+    .tk-settings-card ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 999px;
+    }
+    .tk-win-body select,
+    .tk-win-body input[type="text"],
+    .tk-win-body input[type="number"],
+    .tk-win-body input[type="date"] {
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .tk-win-body select:focus,
+    .tk-win-body input:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    /* 3방향 가변 플로팅 독 (하단 / 좌측 / 우측) */
     .tk-dock-wrap {
       position: fixed;
-      top: 16px;
-      right: 16px;
       z-index: 9000;
-      transition: transform 0.25s ease;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .tk-dock-wrap.collapsed {
-      transform: translateX(calc(100% + 16px));
+    .tk-dock-wrap[data-pos="bottom"] {
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
     }
+    .tk-dock-wrap[data-pos="bottom"].collapsed {
+      transform: translate(-50%, calc(100% + 14px));
+    }
+    .tk-dock-wrap[data-pos="right"] {
+      top: 50%;
+      right: 14px;
+      transform: translateY(-50%);
+    }
+    .tk-dock-wrap[data-pos="right"].collapsed {
+      transform: translate(calc(100% + 14px), -50%);
+    }
+    .tk-dock-wrap[data-pos="left"] {
+      top: 50%;
+      left: 14px;
+      transform: translateY(-50%);
+    }
+    .tk-dock-wrap[data-pos="left"].collapsed {
+      transform: translate(calc(-100% - 14px), -50%);
+    }
+
+    /* 독 숨기기/보이기 손잡이 */
     .tk-dock-toggle {
       position: absolute;
-      left: -30px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 30px;
-      padding: 12px 4px;
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
       color: #334155;
-      border: 1px solid #CBD5E1;
-      border-right: none;
-      border-radius: 12px 0 0 12px;
-      box-shadow: -4px 4px 12px rgba(0, 0, 0, 0.2);
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      font-size: 0.78em;
-      font-weight: bold;
-      letter-spacing: 1px;
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+      transition: background 0.15s, color 0.15s;
     }
     .tk-dock-toggle:hover {
-      background: #FFF7ED;
-      color: #C2410C;
+      background: #FFFFFF;
+      color: #2563EB;
     }
+    .tk-dock-wrap[data-pos="bottom"] .tk-dock-toggle {
+      top: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 26px;
+      padding: 0 14px;
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      white-space: nowrap;
+    }
+    .tk-dock-wrap[data-pos="right"] .tk-dock-toggle {
+      left: -28px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      padding: 12px 4px;
+      border-right: none;
+      border-radius: 10px 0 0 10px;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+    }
+    .tk-dock-wrap[data-pos="left"] .tk-dock-toggle {
+      right: -28px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      padding: 12px 4px;
+      border-left: none;
+      border-radius: 0 10px 10px 0;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+    }
+
+    /* 글래스모피즘 독 본체 */
     .tk-dock {
-      width: 152px;
-      max-height: calc(100vh - 32px);
-      overflow-y: auto;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.75);
       border-radius: 18px;
-      padding: 12px 10px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      padding: 8px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.06);
       display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tk-dock-wrap[data-pos="bottom"] .tk-dock {
+      flex-direction: row;
+      max-width: calc(100vw - 28px);
+      overflow-x: auto;
+    }
+    .tk-dock-wrap[data-pos="left"] .tk-dock,
+    .tk-dock-wrap[data-pos="right"] .tk-dock {
       flex-direction: column;
-      gap: 10px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
     }
-    .tk-dock-title {
-      font-size: 0.85em;
-      font-weight: bold;
-      color: #475569;
-      text-align: center;
-      padding-bottom: 6px;
-      border-bottom: 1px solid #E2E8F0;
-    }
+
+    /* 도구 버튼 그리드: 평소 1줄 / 펼침 시 1줄 또는 2줄 */
     .tk-dock-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      display: flex;
+      gap: 6px;
     }
+    .tk-dock-wrap[data-pos="left"] .tk-dock-grid,
+    .tk-dock-wrap[data-pos="right"] .tk-dock-grid {
+      flex-direction: column;
+    }
+    .tk-dock-wrap[data-pos="bottom"][data-expanded="true"][data-rows="2"] .tk-dock-grid {
+      display: grid;
+      grid-template-rows: repeat(2, auto);
+      grid-auto-flow: column;
+    }
+    .tk-dock-wrap[data-pos="left"][data-expanded="true"][data-rows="2"] .tk-dock-grid,
+    .tk-dock-wrap[data-pos="right"][data-expanded="true"][data-rows="2"] .tk-dock-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tk-dock-divider {
+      background: rgba(148, 163, 184, 0.4);
+      flex-shrink: 0;
+    }
+    .tk-dock-wrap[data-pos="bottom"] .tk-dock-divider {
+      width: 1px;
+      height: 36px;
+      margin: 0 2px;
+    }
+    .tk-dock-wrap[data-pos="left"] .tk-dock-divider,
+    .tk-dock-wrap[data-pos="right"] .tk-dock-divider {
+      height: 1px;
+      width: 36px;
+      margin: 2px 0;
+    }
+
+    .tk-dock-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tk-dock-wrap[data-pos="left"] .tk-dock-actions,
+    .tk-dock-wrap[data-pos="right"] .tk-dock-actions {
+      flex-direction: column;
+    }
+    .tk-dock-wrap[data-pos="left"][data-expanded="true"][data-rows="2"] .tk-dock-actions,
+    .tk-dock-wrap[data-pos="right"][data-expanded="true"][data-rows="2"] .tk-dock-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .tk-dock-wrap[data-pos="bottom"][data-expanded="true"][data-rows="2"] .tk-dock-actions {
+      display: grid;
+      grid-template-rows: repeat(2, auto);
+      grid-auto-flow: column;
+    }
+
+    /* 모던 도구 타일 버튼 */
     .tk-tool-btn {
       position: relative;
-      aspect-ratio: 1;
-      border: 1.5px solid #E2E8F0;
-      border-radius: 50%;
-      background: #FFFFFF;
-      color: #1E293B;
-      font-weight: bold;
-      font-size: 0.78em;
+      width: 58px;
+      height: 54px;
+      border: 1px solid rgba(203, 213, 225, 0.7);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #334155;
+      font-weight: 700;
+      font-size: 11px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      transition: 0.15s;
+      gap: 4px;
+      flex-shrink: 0;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
       padding: 4px;
     }
+    .tk-dock-wrap[data-pos="left"][data-expanded="true"][data-rows="1"] .tk-tool-btn,
+    .tk-dock-wrap[data-pos="right"][data-expanded="true"][data-rows="1"] .tk-tool-btn {
+      width: 50px;
+      height: 44px;
+      font-size: 10px;
+      gap: 2px;
+    }
     .tk-tool-btn:hover {
-      border-color: #F97316;
+      background: #FFFFFF;
+      border-color: #2563EB;
+      color: #2563EB;
       transform: translateY(-2px);
-      box-shadow: 0 4px 10px rgba(249, 115, 22, 0.2);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.14);
     }
     .tk-tool-btn.active {
-      border-color: #F97316;
-      background: #FFF7ED;
-      color: #C2410C;
+      border-color: #2563EB;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      box-shadow: inset 0 -2px 0 #2563EB;
+    }
+    .tk-tool-btn.util {
+      background: rgba(241, 245, 249, 0.9);
+      color: #475569;
+    }
+    .tk-tool-btn.util.on {
+      background: #1E293B;
+      border-color: #1E293B;
+      color: #FFFFFF;
     }
     .tk-tool-btn .tk-plus {
       position: absolute;
-      top: -2px;
-      right: -2px;
-      width: 18px;
-      height: 18px;
+      top: 3px;
+      right: 4px;
+      width: 15px;
+      height: 15px;
       border-radius: 50%;
-      background: #F97316;
-      color: white;
-      font-size: 12px;
-      line-height: 18px;
+      background: #2563EB;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 15px;
       text-align: center;
     }
-    .tk-reset-btn {
-      border: none;
-      background: #E2E8F0;
-      color: #475569;
-      border-radius: 10px;
-      padding: 8px;
-      font-size: 0.78em;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .tk-reset-btn:hover {
-      background: #CBD5E1;
-    }
 
-    /* 개별 위젯 창 */
+    /* 모던 위젯 창 프레임 */
     .tk-window {
       position: absolute;
       background: #FFFFFF;
-      border: 1.5px solid #CBD5E1;
-      border-radius: 12px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24), 0 2px 8px rgba(15, 23, 42, 0.08);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      min-width: 180px;
-      min-height: 130px;
+      min-width: 210px;
+      min-height: 150px;
     }
     .tk-window.maximized {
       border-radius: 0;
@@ -186,46 +352,54 @@
     .tk-win-header {
       background: #F8FAFC;
       border-bottom: 1px solid #E2E8F0;
-      padding: 7px 10px;
+      padding: 8px 10px 8px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       cursor: move;
-      font-size: 0.85em;
-      font-weight: bold;
-      color: #334155;
+      font-size: 0.82em;
+      font-weight: 700;
+      color: #1E293B;
       flex-shrink: 0;
-      gap: 6px;
+      gap: 8px;
     }
     .tk-win-actions {
       display: flex;
       align-items: center;
       gap: 4px;
     }
-    .tk-win-btn {
-      border: 1px solid #CBD5E1;
-      background: #FFFFFF;
-      color: #475569;
-      border-radius: 4px;
-      font-size: 0.78em;
-      font-weight: bold;
+    .tk-win-icon-btn {
+      width: 26px;
+      height: 26px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #64748B;
+      border-radius: 7px;
       cursor: pointer;
-      padding: 2px 6px;
-      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
-    .tk-win-btn:hover {
+    .tk-win-icon-btn:hover {
       background: #E2E8F0;
+      color: #0F172A;
     }
-    .tk-win-btn.active {
-      background: #3B82F6;
-      border-color: #3B82F6;
-      color: #FFFFFF;
+    .tk-win-icon-btn.active {
+      background: #DBEAFE;
+      border-color: #93C5FD;
+      color: #1D4ED8;
+    }
+    .tk-win-icon-btn.close:hover {
+      background: #FEE2E2;
+      color: #DC2626;
     }
     .tk-win-close {
       border: none;
       background: transparent;
       color: #64748B;
-      font-size: 1.15em;
+      font-size: 1.2em;
       font-weight: bold;
       cursor: pointer;
       padding: 0 4px;
@@ -244,15 +418,31 @@
       overflow: hidden;
       user-select: text;
     }
+
+    /* 명시적인 창 크기 조절 핸들 */
     .tk-resize-handle {
       position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 18px;
-      height: 18px;
+      right: 5px;
+      bottom: 5px;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(241, 245, 249, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.65);
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: nwse-resize;
-      background: linear-gradient(135deg, transparent 50%, #94A3B8 50%, #94A3B8 65%, transparent 65%, transparent 80%, #94A3B8 80%);
-      z-index: 5;
+      z-index: 30;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .tk-resize-handle:hover {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+      transform: scale(1.06);
     }
 
     /* 위젯별 스타일 */
@@ -1010,19 +1200,82 @@
     #tkSettingsModal {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.7);
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
       z-index: 95000;
       display: none;
       align-items: center;
       justify-content: center;
+      padding: 16px;
     }
     .tk-settings-card {
       background: #FFFFFF;
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 22px;
-      width: 92%;
-      max-width: 420px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+    }
+    .tk-set-sec {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .tk-set-title {
+      font-weight: 700;
+      font-size: 0.88em;
+      color: #1E293B;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tk-seg-group {
+      display: flex;
+      gap: 6px;
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tk-seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #475569;
+      padding: 7px 6px;
+      border-radius: 7px;
+      font-size: 0.82em;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tk-seg-btn.active {
+      background: #FFFFFF;
+      color: #2563EB;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+    .tk-fav-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tk-fav-chip {
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #475569;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.8em;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tk-fav-chip.active {
+      background: #EFF6FF;
+      border-color: #2563EB;
+      color: #1D4ED8;
     }
     .tk-theme-btn {
       border: 2px solid #CBD5E1;
@@ -1034,8 +1287,8 @@
       text-align: center;
     }
     .tk-theme-btn.active {
-      border-color: #3B82F6;
-      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+      border-color: #2563EB;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35);
     }
 
     /* PIN 인증 오버레이 */
@@ -1061,49 +1314,75 @@
 </head>
 
 <body>
+  <div id="tkBgLayer"></div>
+  <div id="tkBgOverlay"></div>
   <div id="tkDesktop"></div>
 
-  <div id="tkDockWrap" class="tk-dock-wrap">
-    <button id="tkDockToggle" class="tk-dock-toggle" onclick="toggleToolkitDock()">메뉴바 숨기기</button>
+  <div id="tkDockWrap" class="tk-dock-wrap" data-pos="bottom" data-expanded="false" data-rows="2">
+    <button id="tkDockToggle" class="tk-dock-toggle" onclick="toggleToolkitDock()">메뉴 숨기기</button>
     <div class="tk-dock">
-      <div class="tk-dock-title">교실 툴킷</div>
-    <div class="tk-dock-grid">
-      <button class="tk-tool-btn" data-type="clock" onclick="toggleWidget('clock')"><span>시계</span></button>
-      <button class="tk-tool-btn" data-type="memo" onclick="createMemoWidget()"><span class="tk-plus">+</span><span>메모</span></button>
-      <button class="tk-tool-btn" data-type="timer" onclick="toggleWidget('timer')"><span>타이머</span></button>
-      <button class="tk-tool-btn" data-type="dday" onclick="toggleWidget('dday')"><span>디데이</span></button>
-      <button class="tk-tool-btn" data-type="checklist" onclick="toggleWidget('checklist')"><span>체크</span></button>
-      <button class="tk-tool-btn" data-type="dice" onclick="toggleWidget('dice')"><span>주사위</span></button>
-      <button class="tk-tool-btn" data-type="qr" onclick="toggleWidget('qr')"><span>QR코드</span></button>
-      <button class="tk-tool-btn" data-type="board" onclick="createBoardWidget()"><span class="tk-plus">+</span><span>판서</span></button>
-      <button class="tk-tool-btn" data-type="pick" onclick="toggleWidget('pick')"><span>랜덤뽑기</span></button>
-      <button class="tk-tool-btn" data-type="race" onclick="toggleWidget('race')"><span>핀볼레이스</span></button>
-      <button class="tk-tool-btn" data-type="wheel" onclick="toggleWidget('wheel')"><span>돌림판</span></button>
-      <button class="tk-tool-btn" data-type="seat" onclick="toggleWidget('seat')"><span>자리배치</span></button>
-      <button class="tk-tool-btn" data-type="plaza" onclick="toggleWidget('plaza')"><span>길드광장</span></button>
-    </div>
-    <button class="tk-reset-btn" style="background:#DBEAFE; color:#1D4ED8;" onclick="openSettingsModal()">기본 설정</button>
-      <button class="tk-reset-btn" onclick="resetToolkitLayout()">배치 초기화</button>
+      <div id="tkDockGrid" class="tk-dock-grid"></div>
+      <div class="tk-dock-divider"></div>
+      <div id="tkDockActions" class="tk-dock-actions"></div>
     </div>
   </div>
 
   <!-- 기본 설정 모달 -->
   <div id="tkSettingsModal">
     <div class="tk-settings-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="margin:0; color:#1E293B;">툴킷 기본 설정</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0; color:#0F172A; font-size:1.15em;">툴킷 설정</h3>
         <button class="tk-win-close" onclick="closeSettingsModal()">&times;</button>
       </div>
-      <div style="margin-bottom:16px;">
-        <div style="font-weight:bold; font-size:0.9em; color:#334155; margin-bottom:8px;">기본 글자 크기 (1~5단계)</div>
-        <div id="tkFontScaleBtns" style="display:flex; gap:6px;"></div>
+
+      <div class="tk-set-sec">
+        <div class="tk-set-title">메뉴바(독) 위치</div>
+        <div id="tkDockPosBtns" class="tk-seg-group"></div>
       </div>
-      <div style="margin-bottom:16px;">
-        <div style="font-weight:bold; font-size:0.9em; color:#334155; margin-bottom:8px;">배경 테마</div>
+
+      <div class="tk-set-sec">
+        <div class="tk-set-title">전체 펼치기 줄 수</div>
+        <div id="tkExpandRowBtns" class="tk-seg-group"></div>
+      </div>
+
+      <div class="tk-set-sec">
+        <div class="tk-set-title">
+          <span>즐겨찾기 도구 (평소 1줄 표시)</span>
+          <span id="tkFavCount" style="color:#2563EB; font-size:0.9em;">0 / 5</span>
+        </div>
+        <div id="tkFavBtns" class="tk-fav-grid"></div>
+      </div>
+
+      <div class="tk-set-sec">
+        <div class="tk-set-title">기본 글자 크기 (1~5단계)</div>
+        <div id="tkFontScaleBtns" class="tk-seg-group"></div>
+      </div>
+
+      <div class="tk-set-sec">
+        <div class="tk-set-title">배경 테마</div>
         <div id="tkThemeBtns" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
       </div>
-      <button onclick="closeSettingsModal()"
-        style="width:100%; padding:10px; border:none; border-radius:10px; background:#3B82F6; color:white; font-weight:bold; cursor:pointer;">닫기</button>
+
+      <div class="tk-set-sec" style="border-bottom:none; padding-bottom:0;">
+        <div class="tk-set-title">내 PC 배경 이미지 (이 PC 전용 저장)</div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+          <input id="tkBgFileInput" type="file" accept="image/*" style="display:none;" onchange="handleBgFileUpload(this)">
+          <button class="tk-mini-btn primary" onclick="document.getElementById('tkBgFileInput').click()">이미지 업로드</button>
+          <button id="tkBgClearBtn" class="tk-mini-btn danger" style="display:none;" onclick="removeCustomBg()">이미지 삭제</button>
+        </div>
+        <div id="tkBgOverlayRow" style="display:none; align-items:center; gap:10px;">
+          <span style="font-size:0.8em; color:#475569; font-weight:700; white-space:nowrap;">배경 어둡게</span>
+          <input id="tkBgOverlayRange" type="range" min="0" max="70" value="25" style="flex:1;" oninput="previewBgOverlay(this.value)" onchange="saveBgOverlay(this.value)">
+          <span id="tkBgOverlayVal" style="font-size:0.8em; color:#0F172A; font-weight:700; min-width:34px; text-align:right;">25%</span>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button onclick="resetToolkitLayout(); closeSettingsModal();"
+          style="flex:1; padding:10px; border:none; border-radius:10px; background:#E2E8F0; color:#334155; font-weight:bold; cursor:pointer;">창 배치 초기화</button>
+        <button onclick="closeSettingsModal()"
+          style="flex:2; padding:10px; border:none; border-radius:10px; background:#2563EB; color:white; font-weight:bold; cursor:pointer;">닫기</button>
+      </div>
     </div>
   </div>
 
