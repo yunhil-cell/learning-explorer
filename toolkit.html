@@ -914,11 +914,23 @@
       pointer-events: none;
     }
 
-    /* 툴킷 2.5D 길드 광장 위젯 */
+    /* 툴킷 길드 광장 위젯 (16:9 비율 유지 + 상·하한 비례 스케일링) */
     .tk-plaza-stage {
       flex: 1;
       min-height: 0;
+      background: #1E293B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .tk-plaza-viewport {
       position: relative;
+      width: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      container-type: size;
       background-color: #E2E8F0;
       background-image: url('images/plaza.png');
       background-size: 100% 100%;
@@ -929,7 +941,7 @@
       position: absolute;
       left: 50%;
       top: 59%;
-      width: 19%;
+      width: clamp(95px, 19cqw, 220px);
       transform: translate(-50%, -62%);
       pointer-events: none;
       image-rendering: pixelated;
@@ -949,10 +961,10 @@
       color: #0F172A;
       border: 1.5px solid #475569;
       border-radius: 9px;
-      padding: 3px 7px;
-      font-size: 0.7em;
+      padding: 3px 8px;
+      font-size: clamp(10px, 1.55cqw, 15px);
       font-weight: bold;
-      max-width: 135px;
+      max-width: clamp(100px, 18cqw, 190px);
       word-break: keep-all;
       line-height: 1.25;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
@@ -967,8 +979,8 @@
       transform: translateY(0);
     }
     .tk-plaza-sprite {
-      width: 44px;
-      height: 44px;
+      width: clamp(38px, min(8.5cqw, 15cqh), 90px);
+      height: clamp(38px, min(8.5cqw, 15cqh), 90px);
     }
     .tk-plaza-sprite img {
       width: 100%;
@@ -987,9 +999,9 @@
       margin-top: 2px;
       background: rgba(15, 23, 42, 0.78);
       color: #FFFFFF;
-      padding: 1px 5px;
+      padding: 1px 6px;
       border-radius: 6px;
-      font-size: 0.65em;
+      font-size: clamp(10px, 1.45cqw, 14px);
       font-weight: bold;
       white-space: nowrap;
     }

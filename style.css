@@ -1722,8 +1722,8 @@ font-weight: bold;
 }
 
 .plaza-actor-sprite {
-    width: 48px;
-    height: 48px;
+    width: 60px;
+    height: 60px;
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -1757,7 +1757,7 @@ font-weight: bold;
 }
 
 @media (max-width: 768px) {
-    .plaza-actor-sprite { width: 34px; height: 34px; }
+    .plaza-actor-sprite { width: 42px; height: 42px; }
     .plaza-bubble { font-size: 0.62em; max-width: 105px; }
     .plaza-name-tag { font-size: 0.58em; }
 }

@@ -1641,7 +1641,9 @@ function renderPlazaWidgetBody(w, body) {
         <button class="tk-mini-btn primary" onclick="syncToolkitPlaza('${w.id}')">새로고침</button>
       </div>
       <div id="tk_plaza_stage_${w.id}" class="tk-plaza-stage">
-        <img src="images/plaza_fountain.png" class="tk-plaza-fountain" style="z-index:590;" onerror="this.style.display='none'">
+        <div id="tk_plaza_vp_${w.id}" class="tk-plaza-viewport">
+          <img src="images/plaza_fountain.png" class="tk-plaza-fountain" style="z-index:590;" onerror="this.style.display='none'">
+        </div>
       </div>
       <div id="tk_plaza_missing_${w.id}" style="padding:5px 10px; background:#F8FAFC; border-top:1px solid #E2E8F0; font-size:0.75em; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0;"></div>
     </div>
@@ -1717,7 +1719,7 @@ function renderPlazaWidgetBody(w, body) {
 
 async function syncToolkitPlaza(id) {
   const rt = tkPlazaRuntime[id];
-  const stage = document.getElementById('tk_plaza_stage_' + id);
+  const stage = document.getElementById('tk_plaza_vp_' + id);
   if (!rt || !stage) return;
 
   const todayStr = getTkKstDateString();

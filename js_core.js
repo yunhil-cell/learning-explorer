@@ -3278,7 +3278,7 @@ async function openGuildPlazaModal() {
 
     subBody.innerHTML =
         `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">` +
-        `  <h2 style="margin:0; color:#0284C7;">⛺ 2.5D 길드 광장 (${todayStr})</h2>` +
+        `  <h2 style="margin:0; color:#0284C7;">⛺ 길드 광장 (${todayStr})</h2>` +
         `  <div style="display:flex; align-items:center; gap:8px;">` +
         `    <span style="font-size:0.9em; font-weight:bold; color:var(--TextMain);">출석: <b style="color:#059669;">${attendees.length}</b> / ${allNames.length}명</span>` +
         `    <button class="small-btn" style="background:#0284C7; padding:5px 10px;" onclick="openGuildPlazaModal()">🔄 새로고침</button>` +
