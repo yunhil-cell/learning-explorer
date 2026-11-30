@@ -71,6 +71,7 @@ let toolkitState = {
     dockPosition: 'bottom',
     favorites: [...DEFAULT_FAVORITES],
     expandRows: 2,
+    showAvatar: true,
     bgOverlay: 25,
     hasCustomBg: false
   },
@@ -367,9 +368,11 @@ function normalizeToolkitSettings(raw) {
     dockPosition: 'bottom',
     favorites: [...DEFAULT_FAVORITES],
     expandRows: 2,
+    showAvatar: true,
     bgOverlay: 25,
     hasCustomBg: false
   }, raw || {});
+  s.showAvatar = s.showAvatar !== false;
 
   const validTypes = TOOLKIT_TOOLS.map(t => t.type);
   s.favorites = (Array.isArray(s.favorites) ? s.favorites : DEFAULT_FAVORITES)
@@ -685,6 +688,9 @@ function attachDragAndResize(win, w) {
       w.y = Math.min(maxY, Math.max(0, origY + (ev.clientY - startY)));
       win.style.left = w.x + 'px';
       win.style.top = w.y + 'px';
+      if (w.type === 'wheel' && typeof positionWheelEditPanel === 'function') {
+        positionWheelEditPanel(w);
+      }
     };
 
     const onUp = () => {
@@ -782,6 +788,15 @@ function renderSettingsModal() {
     return `<button class="tk-fav-chip ${isFav ? 'active' : ''}" onclick="toggleFavoriteTool('${t.type}')">${t.label}</button>`;
   }).join('');
 
+  const avEl = document.getElementById('tkAvatarModeBtns');
+  if (avEl) {
+    const avOn = settings.showAvatar !== false;
+    avEl.innerHTML = `
+      <button class="tk-seg-btn ${avOn ? 'active' : ''}" onclick="setShowAvatar(true)">ON (아바타 + 이름)</button>
+      <button class="tk-seg-btn ${!avOn ? 'active' : ''}" onclick="setShowAvatar(false)">OFF (이름만 크게)</button>
+    `;
+  }
+
   let fHtml = '';
   for (let lv = 1; lv <= 5; lv++) {
     const active = Number(settings.fontScale) === lv;
@@ -845,6 +860,15 @@ function toggleFavoriteTool(type) {
   saveToolkitState();
   renderDock();
   renderSettingsModal();
+}
+
+function setShowAvatar(show) {
+  toolkitState.settings.showAvatar = Boolean(show);
+  saveToolkitState();
+  renderSettingsModal();
+  toolkitState.widgets.forEach(w => {
+    if (w.type === 'pick') renderWidgetBody(w);
+  });
 }
 
 function setFontScale(level) {

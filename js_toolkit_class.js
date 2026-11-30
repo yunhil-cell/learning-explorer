@@ -8,18 +8,23 @@ function clearPickTimers(w) {
   }
 }
 
+function isToolkitAvatarOn() {
+  return !(toolkitState.settings && toolkitState.settings.showAvatar === false);
+}
+
 function renderPickWinnerOverlay(w, winnerName) {
   const stu = tkStudents.find(s => s.name === winnerName);
   if (!stu) return '';
-  const avatarUrl = getStudentAvatarUrl(stu);
+  const showAv = isToolkitAvatarOn();
+  const avatarUrl = showAv ? getStudentAvatarUrl(stu) : '';
   const titleText = stu.equipped_title ? stu.equipped_title : '';
   return `
     <div class="tk-pick-overlay">
       <div class="tk-pick-winner-box">
         ${titleText ? `<div style="font-size:0.78em; color:#D97706; font-weight:700;">${escapeTkHtml(titleText)}</div>` : ''}
-        <img class="tk-pick-avatar" src="${escapeTkHtml(avatarUrl)}">
-        <div class="tk-pick-name">${escapeTkHtml(stu.name)}</div>
-        <button class="tk-mini-btn primary" style="width:100%; margin-top:8px; padding:9px;" onclick="closePickWinner('${w.id}')">닫기</button>
+        ${showAv ? `<img class="tk-pick-avatar" src="${escapeTkHtml(avatarUrl)}">` : ''}
+        <div class="tk-pick-name" style="${showAv ? '' : 'font-size:clamp(30px, 9cqw, 52px); margin:12px 0;'}">${escapeTkHtml(stu.name)}</div>
+        <button class="tk-pill-btn" style="margin-top:8px;" onclick="closePickWinner('${w.id}')">닫기</button>
       </div>
     </div>
   `;
@@ -82,6 +87,8 @@ function renderPickBody(w, body) {
     return;
   }
 
+  const showAv = isToolkitAvatarOn();
+
   // 2) 랜덤 뽑기 모드
   if (d.mode === 'random') {
     const picked = Array.isArray(d.picked) ? d.picked : [];
@@ -90,19 +97,19 @@ function renderPickBody(w, body) {
     const cardsHtml = activeList.map((stu, idx) => {
       const isPicked = picked.includes(stu.name);
       return `
-        <div id="pk_card_${w.id}_${idx}" class="tk-pick-card ${isPicked ? 'picked' : ''}">
-          <img src="${escapeTkHtml(getStudentAvatarUrl(stu))}">
+        <div id="pk_card_${w.id}_${idx}" class="tk-pick-card ${isPicked ? 'picked' : ''} ${showAv ? '' : 'no-avatar'}">
+          ${showAv ? `<img src="${escapeTkHtml(getStudentAvatarUrl(stu))}">` : ''}
           <div class="tk-pick-card-name">${escapeTkHtml(stu.name)}</div>
         </div>
       `;
     }).join('');
 
     body.innerHTML = `
-      <div style="width:100%; height:100%; display:flex; flex-direction:column; position:relative;">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-bottom:1px solid #E2E8F0; background:#FFFFFF; gap:6px; flex-wrap:wrap;">
+      <div style="width:100%; height:100%; display:flex; flex-direction:column; position:relative; background:#F8FAFC;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px 4px; gap:6px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:6px;">
             <button class="tk-mini-btn" onclick="backToPickHome('${w.id}')" ${w._picking ? 'disabled' : ''}>돌아가기</button>
-            <span style="font-size:0.78em; color:#475569;">남은 인원: <b>${remainCount}/${activeList.length}</b></span>
+            <span style="font-size:0.76em; color:#64748B; font-weight:700;">${remainCount} / ${activeList.length}</span>
           </div>
           <div style="display:flex; gap:5px;">
             <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')" ${w._picking ? 'disabled' : ''}>결석제외</button>
@@ -111,9 +118,9 @@ function renderPickBody(w, body) {
         </div>
         ${filterPanelHtml}
         <div class="tk-pick-grid">${tkStudents.length ? cardsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
-        <div style="padding:8px 10px; border-top:1px solid #E2E8F0; background:#FFFFFF;">
-          <button class="tk-mini-btn primary" style="width:100%; padding:9px; font-size:0.92em;" onclick="runRandomPick('${w.id}')" ${remainCount === 0 || w._picking ? 'disabled' : ''}>
-            ${remainCount === 0 ? '모든 인원이 뽑혔습니다 (초기화 필요)' : (w._picking ? '뽑는 중...' : '뽑기!')}
+        <div class="tk-action-bar" style="background:#FFFFFF; border-top:1px solid #F1F5F9;">
+          <button class="tk-pill-btn accent" onclick="runRandomPick('${w.id}')" ${remainCount === 0 || w._picking ? 'disabled' : ''}>
+            ${remainCount === 0 ? '모두 뽑혔습니다' : (w._picking ? '뽑는 중...' : '뽑기')}
           </button>
         </div>
         ${d.lastWinner ? renderPickWinnerOverlay(w, d.lastWinner) : ''}
@@ -136,8 +143,8 @@ function renderPickBody(w, body) {
 
     if (showFace) {
       return `
-        <div class="tk-pick-card ${isOpen ? 'picked' : ''}">
-          <img src="${escapeTkHtml(getStudentAvatarUrl(stu))}">
+        <div class="tk-pick-card ${isOpen ? 'picked' : ''} ${showAv ? '' : 'no-avatar'}">
+          ${showAv ? `<img src="${escapeTkHtml(getStudentAvatarUrl(stu))}">` : ''}
           <div class="tk-pick-card-name">${escapeTkHtml(stu.name)}</div>
         </div>
       `;
@@ -511,7 +518,34 @@ function renderRaceBody(w, body) {
     return;
   }
 
+  requestAnimationFrame(() => layoutPinballSidebar(w.id, participants.length));
   initPinballPreviewOrSync(w);
+}
+
+function layoutPinballSidebar(id, count) {
+  const sidebar = document.getElementById('pb_hud_' + id);
+  const grid = sidebar && sidebar.querySelector('.tk-pinball-hud-grid');
+  if (!sidebar || !grid || !count) return;
+
+  const availH = Math.max(120, sidebar.clientHeight - 36);
+  let cols = 1;
+  let rows = count;
+  if (availH / rows < 19) {
+    cols = 2;
+    rows = Math.ceil(count / 2);
+  }
+  if (availH / rows < 18) {
+    cols = 3;
+    rows = Math.ceil(count / 3);
+  }
+
+  const rowH = availH / rows;
+  const fontPx = Math.min(20, Math.max(11, Math.floor(rowH * 0.56)));
+
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  grid.style.height = availH + 'px';
+  grid.style.fontSize = fontPx + 'px';
+  sidebar.style.minWidth = Math.round(cols * Math.max(96, fontPx * 6.3)) + 'px';
 }
 
 function createZigzagPinballWorld(engine, participants) {
@@ -889,8 +923,9 @@ function startPinballRace(id) {
         `<div class="tk-pinball-hud-item ${item.done ? 'done' : ''}">${idx + 1}. <b>${escapeTkHtml(item.name)}</b></div>`
       ).join('');
       hud.innerHTML =
-        `<div><b>완주: ${curRt.finished.length} / ${totalCount}</b></div>` +
+        `<div style="font-size:0.8em; color:#94A3B8; font-weight:700;">완주 ${curRt.finished.length} / ${totalCount}</div>` +
         `<div class="tk-pinball-hud-grid">${rowsHtml}</div>`;
+      layoutPinballSidebar(id, totalCount);
     }
 
     const cv = document.getElementById('pb_cv_' + id);
@@ -951,9 +986,9 @@ function resetPinballView(id) {
 }
 
 // ==========================================
-// [11] 돌림판 (커스텀 + 학생 명단 + 실시간 가리킴 표시)
+// [11] 돌림판 (모던 팔레트 + 우측 외부 편집 패널)
 // ==========================================
-const WHEEL_COLORS = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'];
+const WHEEL_COLORS = ['#334155', '#2563EB', '#0D9488', '#D97706', '#E11D48', '#7C3AED', '#0284C7', '#059669'];
 
 function getWheelPointerIndex(angleDeg, itemCount) {
   if (!itemCount) return -1;
@@ -962,11 +997,62 @@ function getWheelPointerIndex(angleDeg, itemCount) {
   return Math.floor(pointerAngle / sliceDeg) % itemCount;
 }
 
+function positionWheelEditPanel(w) {
+  const panel = document.getElementById('tkWheelExt_' + w.id);
+  if (!panel) return;
+  if (w.maximized) {
+    panel.style.left = (window.innerWidth - 280) + 'px';
+    panel.style.top = '54px';
+    return;
+  }
+  const panelW = 264;
+  const panelH = 340;
+  const rightPos = w.x + w.w + 12;
+  const left = (rightPos + panelW <= window.innerWidth - 10)
+    ? rightPos
+    : Math.max(10, w.x - panelW - 12);
+  const top = Math.min(window.innerHeight - panelH - 12, Math.max(12, w.y));
+  panel.style.left = left + 'px';
+  panel.style.top = top + 'px';
+}
+
+function syncWheelEditPanel(w) {
+  const old = document.getElementById('tkWheelExt_' + w.id);
+  if (old) old.remove();
+  if (!w.data.showEdit) return;
+
+  const desktop = document.getElementById('tkDesktop');
+  if (!desktop) return;
+
+  const panel = document.createElement('div');
+  panel.id = 'tkWheelExt_' + w.id;
+  panel.className = 'tk-ext-panel';
+  panel.addEventListener('pointerdown', e => e.stopPropagation());
+  panel.innerHTML = `
+    <div class="tk-ext-head">
+      <span>돌림판 항목 편집</span>
+      <button class="tk-win-close" onclick="toggleWheelEdit('${w.id}')">&times;</button>
+    </div>
+    <div style="flex:1; padding:10px; display:flex; flex-direction:column; gap:8px; min-height:0;">
+      <textarea id="whl_txt_${w.id}" placeholder="줄바꿈으로 항목 구분"
+        style="flex:1; width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:10px; font-size:0.84em; resize:none; line-height:1.45;"></textarea>
+      <div style="display:flex; gap:6px;">
+        <button class="tk-mini-btn" style="flex:1;" onclick="loadStudentsToWheel('${w.id}')">명단 불러오기</button>
+        <button class="tk-mini-btn primary" style="flex:1;" onclick="saveWheelItems('${w.id}')">적용</button>
+      </div>
+    </div>
+  `;
+  desktop.appendChild(panel);
+  const ta = document.getElementById('whl_txt_' + w.id);
+  if (ta) ta.value = w.data.itemsText || '';
+  positionWheelEditPanel(w);
+}
+
 function renderWheelBody(w, body) {
   const items = String(w.data.itemsText || '').split('\n').map(x => x.trim()).filter(Boolean);
   const curW = w.maximized ? window.innerWidth : w.w;
   const curH = w.maximized ? window.innerHeight : w.h;
-  const size = Math.max(140, Math.min(curW - 40, curH - (w.data.showEdit ? 320 : 215)));
+  const size = Math.max(150, Math.min(curW - 44, curH - 190));
   const angle = Number(w.data.angle) || 0;
   const curIdx = getWheelPointerIndex(angle, items.length);
   const curLabel = curIdx >= 0 ? items[curIdx] : '-';
@@ -974,36 +1060,30 @@ function renderWheelBody(w, body) {
   const canRemoveWinner = Boolean(w.data.winner && items.length > 1);
 
   body.innerHTML = `
-    <div style="width:100%; height:100%; display:flex; flex-direction:column;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-bottom:1px solid #E2E8F0; gap:6px; background:#FFFFFF;">
+    <div style="width:100%; height:100%; display:flex; flex-direction:column; background:#FFFFFF;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px 2px; gap:6px;">
         <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-          <span style="font-size:0.8em; font-weight:700; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${w.data.winner ? `결과: <b style="color:#DC2626;">${escapeTkHtml(w.data.winner)}</b>` : `항목 ${items.length}개`}</span>
-          ${canRemoveWinner ? `<button class="tk-mini-btn danger" style="padding:3px 8px; font-size:0.72em;" onclick="removeWheelWinner('${w.id}')">제거</button>` : ''}
+          <span style="font-size:0.8em; font-weight:700; color:#475569; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${w.data.winner ? `당첨: <b style="color:#0F172A;">${escapeTkHtml(w.data.winner)}</b>` : `${items.length}개 항목`}</span>
+          ${canRemoveWinner ? `<button class="tk-mini-btn danger" style="padding:2px 8px; font-size:0.72em;" onclick="removeWheelWinner('${w.id}')">제거</button>` : ''}
         </div>
-        <div style="display:flex; gap:4px; flex-shrink:0;">
-          <button class="tk-mini-btn" onclick="loadStudentsToWheel('${w.id}')">명단불러오기</button>
+        <div style="display:flex; gap:5px; flex-shrink:0;">
+          <button class="tk-mini-btn" onclick="loadStudentsToWheel('${w.id}')">명단</button>
           <button class="tk-mini-btn ${w.data.showEdit ? 'primary' : ''}" onclick="toggleWheelEdit('${w.id}')">항목편집</button>
         </div>
       </div>
-      ${w.data.showEdit ? `
-        <div class="tk-sub-panel">
-          <textarea id="whl_txt_${w.id}" rows="4" placeholder="줄바꿈으로 항목 구분"
-            style="width:100%; padding:6px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.95em; resize:vertical;">${escapeTkHtml(w.data.itemsText || '')}</textarea>
-          <button class="tk-mini-btn primary" style="margin-top:4px; width:100%;" onclick="saveWheelItems('${w.id}')">적용</button>
-        </div>
-      ` : ''}
       <div class="tk-wheel-stage">
         <div id="whl_live_${w.id}" class="tk-wheel-live" style="background:${curColor};">${escapeTkHtml(curLabel)}</div>
         <div class="tk-wheel-pointer">▼</div>
         <canvas id="whl_cv_${w.id}" class="tk-wheel-canvas" width="${size}" height="${size}" style="transform:rotate(${angle}deg);"></canvas>
       </div>
-      <div style="padding:8px 10px; border-top:1px solid #E2E8F0; background:#FFFFFF;">
-        <button class="tk-mini-btn warn" style="width:100%; padding:8px; font-size:0.95em;" onclick="spinWheel('${w.id}')">돌리기!</button>
+      <div class="tk-action-bar">
+        <button class="tk-pill-btn accent" onclick="spinWheel('${w.id}')">돌리기</button>
       </div>
     </div>
   `;
 
   drawWheelCanvas(w.id, items, size);
+  syncWheelEditPanel(w);
 }
 
 function drawWheelCanvas(id, items, size) {
@@ -1040,6 +1120,14 @@ function drawWheelCanvas(id, items, size) {
     ctx.fillText(label.slice(0, 10), r - 10, 5);
     ctx.restore();
   });
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.max(10, Math.round(r * 0.11)), 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 }
 
 function toggleWheelEdit(id) {

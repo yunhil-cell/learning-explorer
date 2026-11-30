@@ -165,9 +165,9 @@ function renderTimerBody(w, body) {
           </div>
         ` : ''}
       </div>
-      <div class="tk-btn-row">
-        <button class="tk-mini-btn ${rt.running ? 'warn' : 'primary'}" style="flex:1;" onclick="toggleTimerRun('${w.id}')">${rt.running ? '일시정지' : '시작'}</button>
-        <button class="tk-mini-btn" onclick="resetTimer('${w.id}')">초기화</button>
+      <div class="tk-action-bar" style="padding-top:2px; padding-bottom:4px;">
+        <button class="tk-pill-btn ${rt.running ? 'warn' : 'accent'}" onclick="toggleTimerRun('${w.id}')">${rt.running ? '일시정지' : '시작'}</button>
+        <button class="tk-pill-btn soft" onclick="resetTimer('${w.id}')">초기화</button>
       </div>
     </div>
   `;
@@ -494,18 +494,18 @@ function renderDdayBody(w, body) {
 
   body.innerHTML = `
     <div class="tk-dday-wrap">
-      <div style="display:flex; justify-content:flex-end;">
-        <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleDdaySettings('${w.id}')" title="일정 설정">
-          ${gearIcon}
-        </button>
-      </div>
+      <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" style="position:absolute; top:10px; right:10px;" onclick="toggleDdaySettings('${w.id}')" title="일정 설정">
+        ${gearIcon}
+      </button>
       ${w.data.showSettings ? `
-        <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:8px;">
+        <div style="display:flex; flex-direction:column; justify-content:center; gap:8px; padding:10px 6px;">
           <input id="dd_lbl_${w.id}" type="text" value="${escapeTkHtml(w.data.label || '')}" placeholder="일정 제목"
             style="width:100%; padding:7px 10px; font-weight:700; text-align:center;">
           <input id="dd_dt_${w.id}" type="date" value="${escapeTkHtml(w.data.targetDate || '')}"
             style="width:100%; padding:6px 10px; font-size:0.85em; text-align:center;">
-          <button class="tk-mini-btn primary" onclick="saveDdaySettings('${w.id}')">적용</button>
+          <div style="display:flex; justify-content:center; margin-top:2px;">
+            <button class="tk-pill-btn" onclick="saveDdaySettings('${w.id}')">적용</button>
+          </div>
         </div>
       ` : `
         <div class="tk-dday-stage">
@@ -567,13 +567,15 @@ function renderChecklistBody(w, body) {
   `).join('');
 
   body.innerHTML = `
-    <div class="tk-check-head">
-      <input id="chk_in_${w.id}" type="text" placeholder="할 일 입력 후 엔터"
-        style="flex:1; min-width:0; padding:6px 9px; font-size:0.84em;">
-      <span style="font-size:0.75em; font-weight:700; color:#64748B; white-space:nowrap;">${doneCount}/${items.length}</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px 2px; background:#FFFFFF;">
+      <span style="font-size:0.76em; font-weight:700; color:#64748B;">완료 ${doneCount} / ${items.length}</span>
+    </div>
+    <div class="tk-check-list">${rows || '<div style="color:#94A3B8; text-align:center; padding-top:24px; font-size:0.85em;">아래에 할 일을 추가해 보세요.</div>'}</div>
+    <div style="display:flex; gap:6px; padding:8px 36px 8px 10px; background:#FFFFFF; border-top:1px solid #F1F5F9; flex-shrink:0;">
+      <input id="chk_in_${w.id}" type="text" placeholder="+ 할 일 입력 후 엔터"
+        style="flex:1; min-width:0; padding:6px 10px; font-size:0.82em;">
       <button class="tk-mini-btn primary" onclick="addCheckItem('${w.id}')">추가</button>
     </div>
-    <div class="tk-check-list">${rows || '<div style="color:#94A3B8; text-align:center; padding-top:24px; font-size:0.85em;">할 일을 추가해 보세요.</div>'}</div>
   `;
 
   const input = document.getElementById('chk_in_' + w.id);
@@ -684,16 +686,18 @@ function renderDiceBody(w, body) {
   }
 
   body.innerHTML = `
-    <div class="tk-dice-wrap">
+    <div class="tk-dice-wrap" style="background:#FFFFFF; padding:8px 12px 0;">
       <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px;">
         <select onchange="setDiceCount('${w.id}', Number(this.value))"
-          style="padding:4px 8px; border:1px solid #CBD5E1; border-radius:6px; font-weight:bold; font-size:0.85em;">
+          style="padding:4px 8px; font-weight:700; font-size:0.82em;">
           ${opts}
         </select>
-        <span style="font-size:0.85em; font-weight:bold; color:#334155;">합계: <b id="dsum_${w.id}" style="color:#EF4444;">${totalSum}</b></span>
+        <span style="font-size:0.82em; font-weight:700; color:#475569; background:#F1F5F9; padding:3px 10px; border-radius:999px;">합계 <b id="dsum_${w.id}" style="color:#0F172A;">${totalSum}</b></span>
       </div>
-      <div class="tk-dice-grid">${diceHtml}</div>
-      <button class="tk-mini-btn warn" style="width:100%; padding:8px; font-size:0.92em;" onclick="rollDice('${w.id}')">던지기</button>
+      <div class="tk-dice-grid" style="cursor:pointer;" onclick="rollDice('${w.id}')" title="클릭하여 굴리기">${diceHtml}</div>
+      <div class="tk-action-bar">
+        <button class="tk-pill-btn" onclick="rollDice('${w.id}')">던지기</button>
+      </div>
     </div>
   `;
 }
@@ -761,13 +765,13 @@ function renderQrBody(w, body) {
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
 
   body.innerHTML = `
-    <div style="width:100%; height:100%; padding:10px 12px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px; background:#FFFFFF;">
-      <div style="width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span style="font-size:0.86em; font-weight:700; color:#1E293B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeTkHtml(label || 'QR 코드')}</span>
-        <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleQrSettings('${w.id}')" title="QR 주소 설정">
-          ${gearIcon}
-        </button>
+    <div style="width:100%; height:100%; padding:14px 12px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px; background:#FFFFFF; position:relative;">
+      <div style="width:100%; text-align:center; padding:0 32px;">
+        <span style="font-size:0.9em; font-weight:700; color:#0F172A;">${escapeTkHtml(label || 'QR 코드')}</span>
       </div>
+      <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" style="position:absolute; top:10px; right:10px;" onclick="toggleQrSettings('${w.id}')" title="QR 주소 설정">
+        ${gearIcon}
+      </button>
       ${w.data.showSettings ? `
         <div class="tk-timer-drawer" style="width:100%;">
           <input id="qr_lbl_${w.id}" type="text" value="${escapeTkHtml(label)}" placeholder="안내 제목 (예: 설문 참여)"

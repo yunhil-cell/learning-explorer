@@ -551,6 +551,85 @@
       gap: 6px;
       flex-shrink: 0;
     }
+    /* 공용 하단 Pill 액션바 (우측 하단 크기조절 핸들과 비겹침) */
+    .tk-action-bar {
+      padding: 8px 38px 10px 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-shrink: 0;
+      background: transparent;
+    }
+    .tk-pill-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 22px;
+      font-size: 0.82em;
+      font-weight: 700;
+      cursor: pointer;
+      background: #0F172A;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+      transition: transform 0.15s, background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+    .tk-pill-btn:hover:not(:disabled) {
+      background: #1E293B;
+      transform: translateY(-1px);
+    }
+    .tk-pill-btn:disabled {
+      opacity: 0.42;
+      cursor: default;
+      box-shadow: none;
+    }
+    .tk-pill-btn.accent {
+      background: #2563EB;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+    }
+    .tk-pill-btn.accent:hover:not(:disabled) {
+      background: #1D4ED8;
+    }
+    .tk-pill-btn.soft {
+      background: #F1F5F9;
+      color: #334155;
+      box-shadow: none;
+    }
+    .tk-pill-btn.soft:hover:not(:disabled) {
+      background: #E2E8F0;
+    }
+    .tk-pill-btn.warn {
+      background: #D97706;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.22);
+    }
+
+    /* 돌림판 우측 외부 플로팅 편집 패널 */
+    .tk-ext-panel {
+      position: absolute;
+      width: 264px;
+      height: 340px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 14px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.26);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 9400;
+    }
+    .tk-ext-head {
+      padding: 10px 12px;
+      background: #F8FAFC;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82em;
+      font-weight: 700;
+      color: #0F172A;
+    }
+
     .tk-timer-display {
       flex: 1;
       min-height: 0;
@@ -558,12 +637,11 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: clamp(26px, min(19cqw, 38cqh), 210px);
+      font-size: clamp(28px, min(20cqw, 40cqh), 220px);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: #0F172A;
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
+      background: transparent;
       border-radius: 12px;
       padding: 8px 12px;
       position: relative;
@@ -574,26 +652,28 @@
       align-items: baseline;
     }
     .tk-timer-ms {
-      font-size: 0.48em;
+      font-size: 0.46em;
       color: #64748B;
       margin-left: 3px;
     }
     .tk-timer-display.ended {
       background: #FEF2F2;
-      border-color: #FECACA;
       color: #DC2626;
     }
     .tk-timer-progress {
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 6px;
+      left: 14%;
+      right: 14%;
+      bottom: 6px;
+      height: 5px;
+      border-radius: 999px;
       background: #E2E8F0;
+      overflow: hidden;
     }
     .tk-timer-progress-bar {
       height: 100%;
       width: 100%;
+      border-radius: 999px;
       background: #2563EB;
       transition: width 0.12s linear, background-color 0.25s ease;
     }
@@ -605,37 +685,37 @@
       flex-shrink: 0;
     }
     .tk-mini-btn {
-      border: 1px solid #CBD5E1;
+      border: 1px solid #E2E8F0;
       background: #FFFFFF;
       color: #334155;
       border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 0.78em;
+      padding: 5px 10px;
+      font-size: 0.77em;
       font-weight: 700;
       cursor: pointer;
       transition: 0.15s;
     }
-    .tk-mini-btn:hover {
+    .tk-mini-btn:hover:not(:disabled) {
       background: #F1F5F9;
-      border-color: #94A3B8;
+      border-color: #CBD5E1;
     }
     .tk-mini-btn.primary {
-      background: #2563EB;
-      border-color: #2563EB;
+      background: #0F172A;
+      border-color: #0F172A;
       color: #FFFFFF;
     }
-    .tk-mini-btn.primary:hover {
-      background: #1D4ED8;
+    .tk-mini-btn.primary:hover:not(:disabled) {
+      background: #1E293B;
     }
     .tk-mini-btn.danger {
-      background: #EF4444;
-      border-color: #EF4444;
-      color: #FFFFFF;
+      background: #FEE2E2;
+      border-color: #FECACA;
+      color: #DC2626;
     }
     .tk-mini-btn.warn {
-      background: #F59E0B;
-      border-color: #F59E0B;
-      color: #FFFFFF;
+      background: #FEF3C7;
+      border-color: #FDE68A;
+      color: #B45309;
     }
 
     /* 3. 포스트잇 메모 */
@@ -643,16 +723,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 10px;
-      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      padding: 8px 12px 2px;
       gap: 6px;
       flex-shrink: 0;
     }
     .tk-color-dot {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       border-radius: 50%;
-      border: 1.5px solid rgba(15, 23, 42, 0.2);
+      border: 1px solid rgba(15, 23, 42, 0.18);
       cursor: pointer;
       transition: transform 0.15s;
     }
@@ -666,7 +745,7 @@
       outline: none;
       resize: none;
       background: transparent;
-      padding: 14px;
+      padding: 10px 14px 16px;
       color: #0F172A;
       font-weight: 700;
       line-height: 1.5;
@@ -676,12 +755,12 @@
     .tk-dday-wrap {
       width: 100%;
       height: 100%;
-      padding: 14px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: center;
       position: relative;
-      background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+      background: #FFFFFF;
     }
     .tk-dday-stage {
       flex: 1;
@@ -996,8 +1075,9 @@
     .tk-pick-card {
       position: relative;
       background: #FFFFFF;
-      border: 2px solid #475569;
-      border-radius: 11px;
+      border: 1px solid #CBD5E1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      border-radius: 12px;
       padding: 6px 4px;
       display: flex;
       flex-direction: column;
@@ -1009,13 +1089,20 @@
       min-height: 76px;
       overflow: hidden;
     }
+    .tk-pick-card.no-avatar {
+      min-height: 52px;
+      padding: 8px 6px;
+    }
+    .tk-pick-card.no-avatar .tk-pick-card-name {
+      font-size: 0.9em;
+    }
     .tk-pick-card img {
       width: 42px;
       height: 42px;
       object-fit: contain;
     }
     .tk-pick-card-name {
-      font-size: 0.74em;
+      font-size: 0.75em;
       font-weight: 700;
       color: #0F172A;
       word-break: keep-all;
@@ -1134,11 +1221,11 @@
       flex-shrink: 0;
       background: #0B1120;
       color: #F8FAFC;
-      border-right: 1px solid #334155;
+      border-right: 1px solid #1E293B;
       padding: 8px 10px;
-      font-size: 0.72em;
-      line-height: 1.4;
-      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       min-width: 112px;
     }
     .tk-pinball-stage {
@@ -1157,9 +1244,11 @@
     .tk-pinball-hud-grid {
       display: grid;
       grid-auto-flow: column;
-      grid-template-rows: repeat(15, auto);
-      gap: 3px 12px;
+      align-items: center;
+      gap: 2px 14px;
       margin-top: 6px;
+      flex: 1;
+      min-height: 0;
     }
     .tk-pinball-hud-item {
       white-space: nowrap;
@@ -1326,17 +1415,17 @@
       background: #E2E8F0;
     }
     .tk-seat-front {
-      background: #143D2B;
-      color: #FFFFFF;
+      background: #1E293B;
+      color: #F8FAFC;
       text-align: center;
-      padding: 6px;
-      border-radius: 6px;
-      font-size: 0.82em;
-      font-weight: bold;
-      border: 2px solid #78350F;
-      width: 55%;
-      margin: 0 auto;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8em;
+      font-weight: 700;
+      width: 48%;
+      margin: 0 auto 2px;
       flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
     }
     .tk-seat-grid {
       display: grid;
@@ -1349,8 +1438,8 @@
     }
     .tk-seat-card {
       background: #FFFFFF;
-      border: 2px solid #94A3B8;
-      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
       min-height: 50px;
       padding: 10px 6px;
       text-align: center;
@@ -1690,6 +1779,11 @@
           <span id="tkFavCount" style="color:#2563EB; font-size:0.9em;">0 / 8</span>
         </div>
         <div id="tkFavBtns" class="tk-fav-grid"></div>
+      </div>
+
+      <div class="tk-set-sec">
+        <div class="tk-set-title">학생 아바타 표시 (뽑기 등)</div>
+        <div id="tkAvatarModeBtns" class="tk-seg-group"></div>
       </div>
 
       <div class="tk-set-sec">
