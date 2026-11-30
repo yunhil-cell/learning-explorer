@@ -671,21 +671,19 @@ function buildCubeHtml(val, sizePx, spinOffset, idx) {
   `;
 }
 
-function computeDiceLayout(count, w) {
-  const curW = w.maximized ? window.innerWidth : (Number(w.w) || 260);
-  const curH = w.maximized ? window.innerHeight : (Number(w.h) || 280);
-  const availW = Math.max(140, curW - 40);
-  const availH = Math.max(84, curH - 148);
+function computeDiceLayout(count, availW, availH) {
+  const safeW = Math.max(80, availW);
+  const safeH = Math.max(60, availH);
 
   let bestCols = 1;
-  let bestSize = 28;
+  let bestSize = 24;
   let bestWaste = Infinity;
 
   for (let cols = 1; cols <= count; cols++) {
     const rows = Math.ceil(count / cols);
-    const maxByW = availW / (cols + (cols - 1) * 0.28 + 0.3);
-    const maxByH = availH / (rows + (rows - 1) * 0.28 + 0.35);
-    const size = Math.min(220, Math.floor(Math.min(maxByW, maxByH)));
+    const wUnits = cols * 1.26 - 0.26;
+    const hUnits = rows * 1.26 - 0.26;
+    const size = Math.min(200, Math.floor(Math.min(safeW / wUnits, safeH / hUnits)));
     const waste = (cols * rows) - count;
 
     if (size > bestSize || (size === bestSize && waste < bestWaste)) {
@@ -695,11 +693,9 @@ function computeDiceLayout(count, w) {
     }
   }
 
-  const sizePx = Math.max(26, bestSize);
-  const gapPx = Math.max(8, Math.round(sizePx * 0.26));
-  const maxGridW = bestCols * sizePx + (bestCols - 1) * gapPx + 8;
-
-  return { cols: bestCols, sizePx, gapPx, maxGridW };
+  const sizePx = Math.max(24, bestSize);
+  const gapPx = Math.max(6, Math.round(sizePx * 0.25));
+  return { cols: bestCols, sizePx, gapPx };
 }
 
 function renderDiceBody(w, body) {
@@ -707,9 +703,6 @@ function renderDiceBody(w, body) {
   const values = Array.isArray(w.data.values) ? w.data.values.slice(0, count) : Array(count).fill(1);
   while (values.length < count) values.push(1);
   const spins = Number(w._spins) || 0;
-
-  const layout = computeDiceLayout(count, w);
-  const diceHtml = values.map((v, idx) => buildCubeHtml(v, layout.sizePx, spins, `${w.id}_${idx}`)).join('');
   const totalSum = values.reduce((a, b) => a + Number(b || 0), 0);
 
   let opts = '';
@@ -718,20 +711,37 @@ function renderDiceBody(w, body) {
   }
 
   body.innerHTML = `
-    <div class="tk-dice-wrap" style="background:#FFFFFF; padding:8px 12px 0;">
-      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px;">
+    <div class="tk-dice-wrap" style="background:#FFFFFF; padding:8px 12px 0; min-height:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px; flex-shrink:0;">
         <select onchange="setDiceCount('${w.id}', Number(this.value))"
           style="padding:4px 8px; font-weight:700; font-size:0.82em;">
           ${opts}
         </select>
         <span style="font-size:0.82em; font-weight:700; color:#475569; background:#F1F5F9; padding:3px 10px; border-radius:999px;">합계 <b id="dsum_${w.id}" style="color:#0F172A;">${totalSum}</b></span>
       </div>
-      <div class="tk-dice-grid" style="cursor:pointer; gap:${layout.gapPx}px; max-width:${layout.maxGridW}px; margin:0 auto; overflow:hidden;" onclick="rollDice('${w.id}')" title="클릭하여 굴리기">${diceHtml}</div>
+      <div id="dice_grid_${w.id}" class="tk-dice-grid" style="flex:1; min-height:0; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; flex-wrap:nowrap; overflow:hidden; cursor:pointer;" onclick="rollDice('${w.id}')" title="클릭하여 굴리기"></div>
       <div class="tk-action-bar">
         <button class="tk-pill-btn" onclick="rollDice('${w.id}')">던지기</button>
       </div>
     </div>
   `;
+
+  const gridEl = document.getElementById('dice_grid_' + w.id);
+  if (!gridEl) return;
+
+  const availW = (gridEl.clientWidth || (w.w - 40)) - 16;
+  const availH = (gridEl.clientHeight || (w.h - 160)) - 34;
+  const layout = computeDiceLayout(count, availW, availH);
+
+  gridEl.style.gap = layout.gapPx + 'px';
+
+  let rowsHtml = '';
+  for (let i = 0; i < count; i += layout.cols) {
+    const slice = values.slice(i, i + layout.cols);
+    const rowItems = slice.map((v, idx) => buildCubeHtml(v, layout.sizePx, spins, `${w.id}_${i + idx}`)).join('');
+    rowsHtml += `<div style="display:flex; justify-content:center; align-items:center; gap:${layout.gapPx}px;">${rowItems}</div>`;
+  }
+  gridEl.innerHTML = rowsHtml;
 }
 
 function setDiceCount(id, count) {
