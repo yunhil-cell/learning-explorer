@@ -720,6 +720,9 @@ function attachDragAndResize(win, w) {
       if (w.type === 'dice' && !w._rolling) {
         renderWidgetBody(w);
       }
+      if (w.type === 'race' && typeof syncPinballViewport === 'function') {
+        syncPinballViewport(w);
+      }
     };
 
     const onUp = () => {

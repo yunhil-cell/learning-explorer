@@ -518,7 +518,7 @@ function renderRaceBody(w, body) {
     return;
   }
 
-  requestAnimationFrame(() => layoutPinballSidebar(w.id, participants.length));
+  layoutPinballSidebar(w.id, participants.length);
   initPinballPreviewOrSync(w);
 }
 
@@ -527,25 +527,31 @@ function layoutPinballSidebar(id, count) {
   const grid = sidebar && sidebar.querySelector('.tk-pinball-hud-grid');
   if (!sidebar || !grid || !count) return;
 
-  const availH = Math.max(120, sidebar.clientHeight - 36);
-  let cols = 1;
-  let rows = count;
-  if (availH / rows < 19) {
-    cols = 2;
-    rows = Math.ceil(count / 2);
-  }
-  if (availH / rows < 18) {
-    cols = 3;
-    rows = Math.ceil(count / 3);
-  }
+  const cols = count > 40 ? Math.ceil(count / 20) : 2;
+  const rows = Math.max(10, Math.min(20, Math.ceil(count / cols)));
 
+  const availH = Math.max(160, sidebar.clientHeight - 36);
   const rowH = availH / rows;
-  const fontPx = Math.min(20, Math.max(11, Math.floor(rowH * 0.56)));
+  const fontPx = Math.min(20, Math.max(10, Math.floor(rowH * 0.55)));
+  const colW = Math.max(82, Math.round(fontPx * 6.2));
+  const sideW = cols * colW + 28;
 
   grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
   grid.style.height = availH + 'px';
   grid.style.fontSize = fontPx + 'px';
-  sidebar.style.minWidth = Math.round(cols * Math.max(96, fontPx * 6.3)) + 'px';
+  sidebar.style.width = sideW + 'px';
+  sidebar.style.minWidth = sideW + 'px';
+}
+
+function syncPinballViewport(w) {
+  const rt = pinballRuntime[w.id];
+  if (!rt) return;
+  layoutPinballSidebar(w.id, rt.marbles ? rt.marbles.length : 0);
+  const cv = document.getElementById('pb_cv_' + w.id);
+  if (cv && !rt.running) {
+    drawPinballFrame(cv, rt, w);
+  }
 }
 
 function createZigzagPinballWorld(engine, participants) {
@@ -672,14 +678,21 @@ function drawPinballFrame(cv, rt, w) {
   if (!cv || !stage) return;
 
   const rect = stage.getBoundingClientRect();
-  if (rect.width > 0 && rect.height > 0 && (cv.width !== Math.floor(rect.width) || cv.height !== Math.floor(rect.height))) {
-    cv.width = Math.floor(rect.width);
-    cv.height = Math.floor(rect.height);
+  const cssW = Math.floor(rect.width);
+  const cssH = Math.floor(rect.height);
+  if (cssW <= 0 || cssH <= 0) return;
+
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const targetW = Math.floor(cssW * dpr);
+  const targetH = Math.floor(cssH * dpr);
+  if (cv.width !== targetW || cv.height !== targetH) {
+    cv.width = targetW;
+    cv.height = targetH;
   }
 
   const ctx = cv.getContext('2d');
-  const scale = cv.width / PINBALL_W;
-  const viewWorldH = cv.height / scale;
+  const scale = cssW / PINBALL_W;
+  const viewWorldH = cssH / scale;
 
   let targetCamY = 0;
   if (rt.running) {
@@ -699,11 +712,13 @@ function drawPinballFrame(cv, rt, w) {
   targetCamY = Math.max(0, Math.min(maxCamY, targetCamY));
   rt.camY += (targetCamY - rt.camY) * 0.12;
 
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.fillStyle = '#0F172A';
   ctx.fillRect(0, 0, cv.width, cv.height);
 
   ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.scale(scale, scale);
   ctx.translate(0, -rt.camY);
 
@@ -822,6 +837,7 @@ function initPinballPreviewOrSync(w) {
   for (let i = 0; i < 45; i++) Matter.Engine.update(engine, 16);
   const cv = document.getElementById('pb_cv_' + w.id);
   drawPinballFrame(cv, rt, w);
+  requestAnimationFrame(() => syncPinballViewport(w));
 }
 
 function startPinballRace(id) {
