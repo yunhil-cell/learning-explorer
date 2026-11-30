@@ -420,6 +420,7 @@ function saveToolkitState() {
 
 function resetToolkitLayout() {
   Object.keys(timerRuntime).forEach(id => {
+    if (typeof stopTimerAlarms === 'function') stopTimerAlarms(id);
     clearInterval(timerRuntime[id].interval);
     delete timerRuntime[id];
   });
@@ -544,6 +545,7 @@ function createBoardWidget() {
 
 function closeWidget(id) {
   if (timerRuntime[id]) {
+    if (typeof stopTimerAlarms === 'function') stopTimerAlarms(id);
     clearInterval(timerRuntime[id].interval);
     delete timerRuntime[id];
   }

@@ -53,6 +53,18 @@ function getTimerBarState(remainMs, totalSec) {
   return { pct, color };
 }
 
+let tkAudioCtx = null;
+
+function getTimerAudioCtx() {
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) return null;
+  if (!tkAudioCtx) tkAudioCtx = new AudioCtor();
+  if (tkAudioCtx.state === 'suspended') {
+    tkAudioCtx.resume().catch(() => {});
+  }
+  return tkAudioCtx;
+}
+
 function renderTimerBody(w, body) {
   if (!timerRuntime[w.id]) {
     timerRuntime[w.id] = {
@@ -61,7 +73,12 @@ function renderTimerBody(w, body) {
       remainMs: (Number(w.data.totalSec) || 300) * 1000,
       elapsedMs: 0,
       lastTick: 0,
-      interval: null
+      interval: null,
+      warnTriggered: false,
+      warnLoop: null,
+      warnStop: null,
+      endLoop: null,
+      endStop: null
     };
   }
   const rt = timerRuntime[w.id];
@@ -69,6 +86,14 @@ function renderTimerBody(w, body) {
   const curTotal = Number(w.data.totalSec) || 300;
   const curMin = Math.floor(curTotal / 60);
   const curSec = curTotal % 60;
+
+  const warnOn = Boolean(w.data.warnEnabled);
+  const warnBefore = Math.max(1, Number(w.data.warnBeforeSec ?? 10) || 10);
+  const warnDur = Math.max(1, Number(w.data.warnDurationSec ?? 3) || 3);
+  const endOn = w.data.endEnabled !== false;
+  const endDur = Math.max(1, Number(w.data.endDurationSec ?? 3) || 3);
+  const endSound = w.data.endSound || 'chime';
+
   const bar = getTimerBarState(rt.remainMs, curTotal);
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
 
@@ -80,20 +105,20 @@ function renderTimerBody(w, body) {
           <button class="tk-timer-tab ${!isTimer ? 'active' : ''}" onclick="switchTimerMode('${w.id}', 'stopwatch')">스톱워치</button>
         </div>
         ${isTimer ? `
-          <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleTimerSettings('${w.id}')" title="시간 설정">
+          <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleTimerSettings('${w.id}')" title="시간 및 알람 설정">
             ${gearIcon}
           </button>
         ` : ''}
       </div>
       ${(isTimer && w.data.showSettings) ? `
-        <div class="tk-timer-drawer">
+        <div class="tk-timer-drawer" style="max-height:175px; overflow-y:auto;">
           <div class="tk-btn-row" style="align-items:center;">
             <input id="tm_min_${w.id}" type="number" min="0" max="99" value="${curMin}"
-              style="width:52px; padding:4px; text-align:center; font-weight:700; font-size:0.82em;">
-            <span style="font-size:0.78em; font-weight:700; color:#475569;">분</span>
+              style="width:46px; padding:4px; text-align:center; font-weight:700; font-size:0.8em;">
+            <span style="font-size:0.75em; font-weight:700; color:#475569;">분</span>
             <input id="tm_sec_${w.id}" type="number" min="0" max="59" value="${curSec}"
-              style="width:52px; padding:4px; text-align:center; font-weight:700; font-size:0.82em;">
-            <span style="font-size:0.78em; font-weight:700; color:#475569;">초</span>
+              style="width:46px; padding:4px; text-align:center; font-weight:700; font-size:0.8em;">
+            <span style="font-size:0.75em; font-weight:700; color:#475569;">초</span>
             <button class="tk-mini-btn primary" onclick="applyCustomTimer('${w.id}')">적용</button>
           </div>
           <div class="tk-btn-row">
@@ -101,6 +126,33 @@ function renderTimerBody(w, body) {
             <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 180)">3분</button>
             <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 300)">5분</button>
             <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 600)">10분</button>
+          </div>
+          <div style="border-top:1px solid #E2E8F0; padding-top:6px; display:flex; flex-direction:column; gap:5px; font-size:0.76em;">
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:space-between;">
+              <button class="tk-mini-btn ${warnOn ? 'warn' : ''}" style="padding:3px 8px;" onclick="toggleTimerAlarm('${w.id}', 'warn')">경고알람 ${warnOn ? 'ON' : 'OFF'}</button>
+              <div style="display:flex; align-items:center; gap:3px;">
+                <input type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)"
+                  style="width:42px; padding:2px 4px; text-align:center; font-weight:700;">
+                <span>초 전부터</span>
+                <input type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)"
+                  style="width:38px; padding:2px 4px; text-align:center; font-weight:700;">
+                <span>초간</span>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:space-between;">
+              <button class="tk-mini-btn ${endOn ? 'primary' : ''}" style="padding:3px 8px;" onclick="toggleTimerAlarm('${w.id}', 'end')">종료알람 ${endOn ? 'ON' : 'OFF'}</button>
+              <div style="display:flex; align-items:center; gap:4px;">
+                <input type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)"
+                  style="width:38px; padding:2px 4px; text-align:center; font-weight:700;">
+                <span>초간</span>
+                <select class="tk-board-select" onchange="updateTimerSound('${w.id}', this.value)">
+                  <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
+                  <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
+                  <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
+                </select>
+                <button class="tk-mini-btn" style="padding:3px 7px;" onclick="previewTimerSound('${w.id}')">듣기</button>
+              </div>
+            </div>
           </div>
         </div>
       ` : ''}
@@ -127,6 +179,39 @@ function toggleTimerSettings(id) {
   renderWidgetBody(w);
 }
 
+function toggleTimerAlarm(id, kind) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  if (kind === 'warn') {
+    w.data.warnEnabled = !Boolean(w.data.warnEnabled);
+  } else {
+    w.data.endEnabled = !(w.data.endEnabled !== false);
+  }
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function updateTimerAlarmVal(id, key, rawVal, minV, maxV) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  const num = Math.min(maxV, Math.max(minV, Math.round(Number(rawVal) || minV)));
+  w.data[key] = num;
+  saveToolkitState();
+}
+
+function updateTimerSound(id, sound) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.endSound = sound;
+  saveToolkitState();
+}
+
+function previewTimerSound(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  playAlarmTone(w.data.endSound || 'chime');
+}
+
 function applyCustomTimer(id) {
   const m = Math.max(0, Number(document.getElementById('tm_min_' + id)?.value) || 0);
   const s = Math.max(0, Math.min(59, Number(document.getElementById('tm_sec_' + id)?.value) || 0));
@@ -137,6 +222,7 @@ function applyCustomTimer(id) {
 function switchTimerMode(id, mode) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w) return;
+  stopTimerAlarms(id);
   clearInterval(timerRuntime[id].interval);
   timerRuntime[id].running = false;
   timerRuntime[id].ended = false;
@@ -149,6 +235,7 @@ function switchTimerMode(id, mode) {
 function setTimerPreset(id, sec) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w) return;
+  stopTimerAlarms(id);
   clearInterval(timerRuntime[id].interval);
   timerRuntime[id].running = false;
   timerRuntime[id].ended = false;
@@ -166,15 +253,21 @@ function toggleTimerRun(id) {
 
   if (rt.running) {
     clearInterval(rt.interval);
+    stopTimerAlarms(id);
     rt.running = false;
     renderWidgetBody(w);
     return;
   }
 
+  stopTimerAlarms(id);
   rt.ended = false;
   rt.running = true;
   rt.lastTick = Date.now();
   w.data.showSettings = false;
+
+  const warnBeforeSec = Math.max(1, Number(w.data.warnBeforeSec ?? 10) || 10);
+  const warnOn = Boolean(w.data.warnEnabled);
+  rt.warnTriggered = !(warnOn && rt.remainMs > warnBeforeSec * 1000);
 
   rt.interval = setInterval(() => {
     const now = Date.now();
@@ -184,11 +277,22 @@ function toggleTimerRun(id) {
     const isTimer = w.data.mode !== 'stopwatch';
     if (isTimer) {
       rt.remainMs = Math.max(0, rt.remainMs - delta);
+
+      if (!rt.warnTriggered && rt.remainMs > 0 && rt.remainMs <= warnBeforeSec * 1000) {
+        rt.warnTriggered = true;
+        const warnDur = Math.max(1, Number(w.data.warnDurationSec ?? 3) || 3);
+        startTimerAlarmLoop(id, 'warn', warnDur);
+      }
+
       if (rt.remainMs <= 0) {
         clearInterval(rt.interval);
         rt.running = false;
         rt.ended = true;
-        playTimerBeep();
+        stopTimerAlarms(id, 'warn');
+        if (w.data.endEnabled !== false) {
+          const endDur = Math.max(1, Number(w.data.endDurationSec ?? 3) || 3);
+          startTimerAlarmLoop(id, w.data.endSound || 'chime', endDur);
+        }
       }
     } else {
       rt.elapsedMs += delta;
@@ -219,27 +323,93 @@ function resetTimer(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
   const rt = timerRuntime[id];
   if (!w || !rt) return;
+  stopTimerAlarms(id);
   clearInterval(rt.interval);
   rt.running = false;
   rt.ended = false;
+  rt.warnTriggered = false;
   rt.remainMs = (Number(w.data.totalSec) || 300) * 1000;
   rt.elapsedMs = 0;
   renderWidgetBody(w);
 }
 
-function playTimerBeep() {
+function stopTimerAlarms(id, kind = 'all') {
+  const rt = timerRuntime[id];
+  if (!rt) return;
+  if (kind === 'all' || kind === 'warn') {
+    clearInterval(rt.warnLoop);
+    clearTimeout(rt.warnStop);
+    rt.warnLoop = null;
+    rt.warnStop = null;
+  }
+  if (kind === 'all' || kind === 'end') {
+    clearInterval(rt.endLoop);
+    clearTimeout(rt.endStop);
+    rt.endLoop = null;
+    rt.endStop = null;
+  }
+}
+
+function startTimerAlarmLoop(id, toneType, durationSec) {
+  const rt = timerRuntime[id];
+  if (!rt) return;
+  const kind = toneType === 'warn' ? 'warn' : 'end';
+  stopTimerAlarms(id, kind);
+
+  const dur = Math.max(1, Math.min(30, Number(durationSec) || 3));
+  playAlarmTone(toneType);
+  if (dur <= 1) return;
+
+  const loopId = setInterval(() => playAlarmTone(toneType), 1000);
+  const stopId = setTimeout(() => {
+    clearInterval(loopId);
+    if (kind === 'warn') rt.warnLoop = null;
+    else rt.endLoop = null;
+  }, dur * 1000 - 150);
+
+  if (kind === 'warn') {
+    rt.warnLoop = loopId;
+    rt.warnStop = stopId;
+  } else {
+    rt.endLoop = loopId;
+    rt.endStop = stopId;
+  }
+}
+
+function playAlarmTone(toneType) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.25, 0.5].forEach(delay => {
+    const ctx = getTimerAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const scheduleNote = (freq, startOffset, dur, wave = 'sine', peak = 0.25) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 880;
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + delay);
-      osc.stop(ctx.currentTime + delay + 0.16);
-    });
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + dur + 0.02);
+    };
+
+    if (toneType === 'warn') {
+      scheduleNote(660, 0, 0.1, 'triangle', 0.2);
+      scheduleNote(880, 0.12, 0.12, 'triangle', 0.2);
+    } else if (toneType === 'dingdong') {
+      scheduleNote(523.25, 0, 0.22, 'sine', 0.28);
+      scheduleNote(659.25, 0.2, 0.22, 'sine', 0.28);
+      scheduleNote(783.99, 0.4, 0.36, 'sine', 0.3);
+    } else if (toneType === 'beep') {
+      scheduleNote(880, 0, 0.14, 'square', 0.12);
+      scheduleNote(880, 0.2, 0.14, 'square', 0.12);
+    } else {
+      scheduleNote(1046.5, 0, 0.35, 'sine', 0.26);
+      scheduleNote(1318.5, 0.18, 0.55, 'sine', 0.24);
+    }
   } catch (e) {
     console.warn('알림음 재생 불가:', e);
   }
