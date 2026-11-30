@@ -1,49 +1,201 @@
 // ==========================================
-// [9] 랜덤 뽑기 (결석생·중복 제외)
+// [9] 뽑기 (랜덤 뽑기 + 캡슐 뽑기 야바위)
 // ==========================================
+function clearPickTimers(w) {
+  if (w && Array.isArray(w._pickTimers)) {
+    w._pickTimers.forEach(t => clearTimeout(t));
+    w._pickTimers = [];
+  }
+}
+
+function renderPickWinnerOverlay(w, winnerName) {
+  const stu = tkStudents.find(s => s.name === winnerName);
+  if (!stu) return '';
+  const avatarUrl = getStudentAvatarUrl(stu);
+  const titleText = stu.equipped_title ? stu.equipped_title : '';
+  return `
+    <div class="tk-pick-overlay">
+      <div class="tk-pick-winner-box">
+        ${titleText ? `<div style="font-size:0.78em; color:#D97706; font-weight:700;">${escapeTkHtml(titleText)}</div>` : ''}
+        <img class="tk-pick-avatar" src="${escapeTkHtml(avatarUrl)}">
+        <div class="tk-pick-name">${escapeTkHtml(stu.name)}</div>
+        <button class="tk-mini-btn primary" style="width:100%; margin-top:8px; padding:9px;" onclick="closePickWinner('${w.id}')">닫기</button>
+      </div>
+    </div>
+  `;
+}
+
+function syncCapsuleOrder(w, activeList) {
+  const activeNames = activeList.map(s => s.name);
+  const cur = Array.isArray(w.data.capsuleOrder) ? w.data.capsuleOrder : [];
+  let next = cur.filter(n => activeNames.includes(n));
+  activeNames.forEach(n => {
+    if (!next.includes(n)) next.push(n);
+  });
+  if (!w.data.capsuleShuffled) {
+    next = activeNames.slice();
+  }
+  w.data.capsuleOrder = next;
+  return next;
+}
+
 function renderPickBody(w, body) {
-  const excluded = w.data.excluded || [];
-  const picked = w.data.picked || [];
-  const noDup = w.data.noDup !== false;
+  const d = w.data;
+  if (!['home', 'random', 'capsule'].includes(d.mode)) d.mode = 'home';
 
+  const excluded = d.excluded || [];
   const activeList = tkStudents.filter(s => !excluded.includes(s.name));
-  const pool = noDup ? activeList.filter(s => !picked.includes(s.name)) : activeList;
-
-  const winnerObj = tkStudents.find(s => s.name === w.data.lastWinner);
-  const avatarUrl = winnerObj ? getStudentAvatarUrl(winnerObj) : '';
-  const titleText = (winnerObj && winnerObj.equipped_title) ? winnerObj.equipped_title : '';
-
   const chipsHtml = tkStudents.map(s => {
     const isEx = excluded.includes(s.name);
     return `<span class="tk-chip ${isEx ? 'excluded' : ''}" onclick="toggleExcludedStudent('${w.id}', '${escapeTkHtml(s.name)}')">${escapeTkHtml(s.name)}</span>`;
   }).join('');
+  const filterPanelHtml = d.showFilter
+    ? `<div class="tk-sub-panel"><b>클릭하여 결석생 제외/복귀:</b><div class="tk-chip-grid">${chipsHtml}</div></div>`
+    : '';
 
-  body.innerHTML = `
-    <div style="width:100%; height:100%; display:flex; flex-direction:column;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-bottom:1px solid #E2E8F0; gap:6px; flex-wrap:wrap;">
-        <label style="font-size:0.78em; font-weight:bold; display:flex; align-items:center; gap:4px; cursor:pointer;">
-          <input type="checkbox" ${noDup ? 'checked' : ''} onchange="togglePickNoDup('${w.id}', this.checked)"> 중복 제외
-        </label>
-        <div style="display:flex; gap:4px; align-items:center;">
-          <span style="font-size:0.75em; color:#64748B;">남은 인원: <b>${pool.length}/${activeList.length}</b></span>
-          <button class="tk-mini-btn" onclick="toggleWidgetFilter('${w.id}')">결석제외</button>
-          <button class="tk-mini-btn" onclick="resetPickHistory('${w.id}')">초기화</button>
+  // 1) 첫 화면: 뽑기 방식 선택
+  if (d.mode === 'home') {
+    const randIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.pick) ? TK_ICONS.pick : '';
+    const capIcon = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>';
+
+    body.innerHTML = `
+      <div style="width:100%; height:100%; display:flex; flex-direction:column;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid #E2E8F0; background:#FFFFFF;">
+          <span style="font-size:0.8em; font-weight:700; color:#475569;">참여 인원: <b>${activeList.length}명</b></span>
+          <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')">결석제외</button>
+        </div>
+        ${filterPanelHtml}
+        <div class="tk-pick-home">
+          <button class="tk-pick-mode-card" onclick="enterPickMode('${w.id}', 'random')">
+            <div class="tk-pick-mode-icon">${randIcon}</div>
+            <div style="font-size:1.05em; font-weight:700; color:#0F172A;">랜덤 뽑기</div>
+            <div style="font-size:0.76em; color:#64748B; line-height:1.4;">카드를 순회하며 한 명씩<br>무작위로 뽑습니다</div>
+          </button>
+          <button class="tk-pick-mode-card" onclick="enterPickMode('${w.id}', 'capsule')">
+            <div class="tk-pick-mode-icon" style="background:#ECFDF5; color:#059669;">${capIcon}</div>
+            <div style="font-size:1.05em; font-weight:700; color:#0F172A;">캡슐 뽑기</div>
+            <div style="font-size:0.76em; color:#64748B; line-height:1.4;">캡슐로 가려 섞은 뒤<br>직접 눌러서 엽니다</div>
+          </button>
         </div>
       </div>
-      ${w.data.showFilter ? `<div class="tk-sub-panel"><b>클릭하여 결석생 제외/복귀:</b><div class="tk-chip-grid">${chipsHtml}</div></div>` : ''}
-      <div class="tk-pick-stage">
-        ${winnerObj
-          ? `<img id="pick_img_${w.id}" class="tk-pick-avatar" src="${escapeTkHtml(avatarUrl)}">
-             ${titleText ? `<div style="font-size:0.8em; color:#D97706; font-weight:bold;">${escapeTkHtml(titleText)}</div>` : ''}
-             <div id="pick_name_${w.id}" class="tk-pick-name">${escapeTkHtml(winnerObj.name)}</div>`
-          : `<div id="pick_name_${w.id}" class="tk-pick-name" style="color:#94A3B8; font-size:1.1em;">${tkStudents.length ? '뽑기 버튼을 눌러주세요' : '학생 데이터 불러오는 중...'}</div>`
-        }
+    `;
+    return;
+  }
+
+  // 2) 랜덤 뽑기 모드
+  if (d.mode === 'random') {
+    const picked = Array.isArray(d.picked) ? d.picked : [];
+    const remainCount = activeList.filter(s => !picked.includes(s.name)).length;
+
+    const cardsHtml = activeList.map((stu, idx) => {
+      const isPicked = picked.includes(stu.name);
+      return `
+        <div id="pk_card_${w.id}_${idx}" class="tk-pick-card ${isPicked ? 'picked' : ''}">
+          <img src="${escapeTkHtml(getStudentAvatarUrl(stu))}">
+          <div class="tk-pick-card-name">${escapeTkHtml(stu.name)}</div>
+        </div>
+      `;
+    }).join('');
+
+    body.innerHTML = `
+      <div style="width:100%; height:100%; display:flex; flex-direction:column; position:relative;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-bottom:1px solid #E2E8F0; background:#FFFFFF; gap:6px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button class="tk-mini-btn" onclick="backToPickHome('${w.id}')" ${w._picking ? 'disabled' : ''}>돌아가기</button>
+            <span style="font-size:0.78em; color:#475569;">남은 인원: <b>${remainCount}/${activeList.length}</b></span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')" ${w._picking ? 'disabled' : ''}>결석제외</button>
+            <button class="tk-mini-btn" onclick="resetPickHistory('${w.id}')">초기화</button>
+          </div>
+        </div>
+        ${filterPanelHtml}
+        <div class="tk-pick-grid">${tkStudents.length ? cardsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
+        <div style="padding:8px 10px; border-top:1px solid #E2E8F0; background:#FFFFFF;">
+          <button class="tk-mini-btn primary" style="width:100%; padding:9px; font-size:0.92em;" onclick="runRandomPick('${w.id}')" ${remainCount === 0 || w._picking ? 'disabled' : ''}>
+            ${remainCount === 0 ? '모든 인원이 뽑혔습니다 (초기화 필요)' : (w._picking ? '뽑는 중...' : '뽑기!')}
+          </button>
+        </div>
+        ${d.lastWinner ? renderPickWinnerOverlay(w, d.lastWinner) : ''}
       </div>
-      <div style="padding:8px 10px; border-top:1px solid #E2E8F0;">
-        <button class="tk-mini-btn primary" style="width:100%; padding:9px; font-size:0.95em;" onclick="runRandomPick('${w.id}')">뽑기!</button>
+    `;
+    return;
+  }
+
+  // 3) 캡슐 뽑기 모드 (한 줄 최대 8명)
+  const order = syncCapsuleOrder(w, activeList);
+  const opened = Array.isArray(d.capsuleOpened) ? d.capsuleOpened : [];
+  const isShuffled = Boolean(d.capsuleShuffled);
+  const remainCap = order.filter(n => !opened.includes(n)).length;
+
+  const capsHtml = order.map(name => {
+    const stu = activeList.find(s => s.name === name);
+    if (!stu) return '';
+    const isOpen = opened.includes(name);
+    const showFace = !isShuffled || isOpen;
+
+    if (showFace) {
+      return `
+        <div class="tk-pick-card ${isOpen ? 'picked' : ''}">
+          <img src="${escapeTkHtml(getStudentAvatarUrl(stu))}">
+          <div class="tk-pick-card-name">${escapeTkHtml(stu.name)}</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tk-capsule-card ${w._shuffling ? 'shuffling' : ''}">
+        <button class="tk-capsule-cover" onclick="openCapsuleCard('${w.id}', '${escapeTkHtml(name)}')" ${w._shuffling ? 'disabled' : ''} title="눌러서 열기">
+          <span class="tk-capsule-btn-dot"></span>
+        </button>
       </div>
+    `;
+  }).join('');
+
+  body.innerHTML = `
+    <div style="width:100%; height:100%; display:flex; flex-direction:column; position:relative;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-bottom:1px solid #E2E8F0; background:#FFFFFF; gap:6px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button class="tk-mini-btn" onclick="backToPickHome('${w.id}')" ${w._shuffling ? 'disabled' : ''}>돌아가기</button>
+          <span style="font-size:0.78em; color:#475569;">남은 캡슐: <b>${remainCap}/${order.length}</b></span>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')" ${w._shuffling ? 'disabled' : ''}>결석제외</button>
+          <button class="tk-mini-btn" onclick="resetPickHistory('${w.id}')">초기화</button>
+          <button class="tk-mini-btn warn" onclick="shuffleCapsules('${w.id}')" ${w._shuffling || remainCap === 0 ? 'disabled' : ''}>${w._shuffling ? '섞는 중...' : '섞기'}</button>
+        </div>
+      </div>
+      ${filterPanelHtml}
+      <div class="tk-pick-grid capsule-8">${tkStudents.length ? capsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
+      ${d.capsulePopup ? renderPickWinnerOverlay(w, d.capsulePopup) : ''}
     </div>
   `;
+}
+
+function enterPickMode(id, mode) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  clearPickTimers(w);
+  w._picking = false;
+  w._shuffling = false;
+  w.data.mode = mode;
+  w.data.lastWinner = '';
+  w.data.capsulePopup = '';
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function backToPickHome(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  clearPickTimers(w);
+  w._picking = false;
+  w._shuffling = false;
+  w.data.mode = 'home';
+  w.data.lastWinner = '';
+  w.data.capsulePopup = '';
+  saveToolkitState();
+  renderWidgetBody(w);
 }
 
 function toggleExcludedStudent(id, name) {
@@ -65,10 +217,11 @@ function toggleWidgetFilter(id) {
   renderWidgetBody(w);
 }
 
-function togglePickNoDup(id, checked) {
+function closePickWinner(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w) return;
-  w.data.noDup = checked;
+  w.data.lastWinner = '';
+  w.data.capsulePopup = '';
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -76,8 +229,18 @@ function togglePickNoDup(id, checked) {
 function resetPickHistory(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w) return;
-  w.data.picked = [];
-  w.data.lastWinner = '';
+  clearPickTimers(w);
+  w._picking = false;
+  w._shuffling = false;
+  if (w.data.mode === 'capsule') {
+    w.data.capsuleShuffled = false;
+    w.data.capsuleOpened = [];
+    w.data.capsuleOrder = [];
+    w.data.capsulePopup = '';
+  } else {
+    w.data.picked = [];
+    w.data.lastWinner = '';
+  }
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -87,37 +250,123 @@ function runRandomPick(id) {
   if (!w || w._picking || tkStudents.length === 0) return;
 
   const excluded = w.data.excluded || [];
-  const noDup = w.data.noDup !== false;
-  let picked = w.data.picked || [];
   const activeList = tkStudents.filter(s => !excluded.includes(s.name));
-  if (activeList.length === 0) return;
+  const picked = Array.isArray(w.data.picked) ? w.data.picked : [];
 
-  let pool = noDup ? activeList.filter(s => !picked.includes(s.name)) : activeList;
-  if (pool.length === 0) {
-    picked = [];
-    w.data.picked = [];
-    pool = activeList;
-  }
+  const unpickedIndices = [];
+  activeList.forEach((stu, idx) => {
+    if (!picked.includes(stu.name)) unpickedIndices.push(idx);
+  });
+  if (unpickedIndices.length === 0) return;
 
+  clearPickTimers(w);
   w._picking = true;
-  let ticks = 0;
-  const spin = setInterval(() => {
-    const temp = pool[Math.floor(Math.random() * pool.length)];
-    w.data.lastWinner = temp.name;
-    renderWidgetBody(w);
-    ticks++;
-    if (ticks >= 10) {
-      clearInterval(spin);
-      const finalWinner = pool[Math.floor(Math.random() * pool.length)];
-      w.data.lastWinner = finalWinner.name;
-      if (noDup && !w.data.picked.includes(finalWinner.name)) {
-        w.data.picked.push(finalWinner.name);
-      }
+  w._pickTimers = [];
+  w.data.lastWinner = '';
+  renderWidgetBody(w);
+
+  const finalIdx = unpickedIndices[Math.floor(Math.random() * unpickedIndices.length)];
+
+  if (unpickedIndices.length === 1) {
+    const card = document.getElementById(`pk_card_${w.id}_${finalIdx}`);
+    if (card) card.classList.add('scanning');
+    w._pickTimers.push(setTimeout(() => {
+      w.data.picked = picked.concat(activeList[finalIdx].name);
+      w.data.lastWinner = activeList[finalIdx].name;
       w._picking = false;
       saveToolkitState();
       renderWidgetBody(w);
+    }, 650));
+    return;
+  }
+
+  const delays = [60, 60, 65, 70, 75, 85, 95, 110, 130, 155, 190, 230, 290, 360];
+  let elapsed = 0;
+  let prevIdx = -1;
+
+  delays.forEach((stepDelay, step) => {
+    elapsed += stepDelay;
+    const isLast = step === delays.length - 1;
+    w._pickTimers.push(setTimeout(() => {
+      if (prevIdx > -1) {
+        const oldCard = document.getElementById(`pk_card_${w.id}_${prevIdx}`);
+        if (oldCard) oldCard.classList.remove('scanning');
+      }
+      let nextIdx;
+      if (isLast) {
+        nextIdx = finalIdx;
+      } else {
+        const choices = unpickedIndices.filter(i => i !== prevIdx);
+        nextIdx = choices[Math.floor(Math.random() * choices.length)];
+      }
+      const nextCard = document.getElementById(`pk_card_${w.id}_${nextIdx}`);
+      if (nextCard) {
+        nextCard.classList.add('scanning');
+        nextCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      prevIdx = nextIdx;
+    }, elapsed));
+  });
+
+  w._pickTimers.push(setTimeout(() => {
+    w.data.picked = picked.concat(activeList[finalIdx].name);
+    w.data.lastWinner = activeList[finalIdx].name;
+    w._picking = false;
+    saveToolkitState();
+    renderWidgetBody(w);
+  }, elapsed + 420));
+}
+
+function shuffleCapsules(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w || w._shuffling || tkStudents.length === 0) return;
+
+  const excluded = w.data.excluded || [];
+  const activeList = tkStudents.filter(s => !excluded.includes(s.name));
+  const order = syncCapsuleOrder(w, activeList);
+  const opened = Array.isArray(w.data.capsuleOpened) ? w.data.capsuleOpened : [];
+
+  const freeSlots = [];
+  const freeNames = [];
+  order.forEach((name, idx) => {
+    if (!opened.includes(name)) {
+      freeSlots.push(idx);
+      freeNames.push(name);
     }
-  }, 60);
+  });
+  if (freeNames.length === 0) return;
+
+  for (let i = freeNames.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [freeNames[i], freeNames[j]] = [freeNames[j], freeNames[i]];
+  }
+  freeSlots.forEach((slotIdx, i) => {
+    order[slotIdx] = freeNames[i];
+  });
+
+  clearPickTimers(w);
+  w.data.capsuleOrder = order;
+  w.data.capsuleShuffled = true;
+  w.data.capsulePopup = '';
+  w._shuffling = true;
+  saveToolkitState();
+  renderWidgetBody(w);
+
+  w._pickTimers = [setTimeout(() => {
+    w._shuffling = false;
+    renderWidgetBody(w);
+  }, 1150)];
+}
+
+function openCapsuleCard(id, name) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w || w._shuffling) return;
+  w.data.capsuleOpened = Array.isArray(w.data.capsuleOpened) ? w.data.capsuleOpened : [];
+  if (w.data.capsuleOpened.includes(name)) return;
+  w.data.capsuleOpened.push(name);
+  w.data.capsulePopup = name;
+  saveToolkitState();
+  renderWidgetBody(w);
 }
 
 // ==========================================
@@ -722,20 +971,24 @@ function renderWheelBody(w, body) {
   const curIdx = getWheelPointerIndex(angle, items.length);
   const curLabel = curIdx >= 0 ? items[curIdx] : '-';
   const curColor = curIdx >= 0 ? WHEEL_COLORS[curIdx % WHEEL_COLORS.length] : '#334155';
+  const canRemoveWinner = Boolean(w.data.winner && items.length > 1);
 
   body.innerHTML = `
     <div style="width:100%; height:100%; display:flex; flex-direction:column;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-bottom:1px solid #E2E8F0; gap:6px;">
-        <span style="font-size:0.8em; font-weight:bold; color:#334155;">${w.data.winner ? `결과: <b style="color:#EF4444;">${escapeTkHtml(w.data.winner)}</b>` : `항목 ${items.length}개`}</span>
-        <div style="display:flex; gap:4px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-bottom:1px solid #E2E8F0; gap:6px; background:#FFFFFF;">
+        <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+          <span style="font-size:0.8em; font-weight:700; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${w.data.winner ? `결과: <b style="color:#DC2626;">${escapeTkHtml(w.data.winner)}</b>` : `항목 ${items.length}개`}</span>
+          ${canRemoveWinner ? `<button class="tk-mini-btn danger" style="padding:3px 8px; font-size:0.72em;" onclick="removeWheelWinner('${w.id}')">제거</button>` : ''}
+        </div>
+        <div style="display:flex; gap:4px; flex-shrink:0;">
           <button class="tk-mini-btn" onclick="loadStudentsToWheel('${w.id}')">명단불러오기</button>
-          <button class="tk-mini-btn" onclick="toggleWheelEdit('${w.id}')">항목편집</button>
+          <button class="tk-mini-btn ${w.data.showEdit ? 'primary' : ''}" onclick="toggleWheelEdit('${w.id}')">항목편집</button>
         </div>
       </div>
       ${w.data.showEdit ? `
         <div class="tk-sub-panel">
           <textarea id="whl_txt_${w.id}" rows="4" placeholder="줄바꿈으로 항목 구분"
-            style="width:100%; padding:6px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.95em; resize:vertical;">${escapeTkHtml(w.data.itemsText || '')}</textarea>
+            style="width:100%; padding:6px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.95em; resize:vertical;">${escapeTkHtml(w.data.itemsText || '')}</textarea>
           <button class="tk-mini-btn primary" style="margin-top:4px; width:100%;" onclick="saveWheelItems('${w.id}')">적용</button>
         </div>
       ` : ''}
@@ -744,7 +997,7 @@ function renderWheelBody(w, body) {
         <div class="tk-wheel-pointer">▼</div>
         <canvas id="whl_cv_${w.id}" class="tk-wheel-canvas" width="${size}" height="${size}" style="transform:rotate(${angle}deg);"></canvas>
       </div>
-      <div style="padding:8px 10px; border-top:1px solid #E2E8F0;">
+      <div style="padding:8px 10px; border-top:1px solid #E2E8F0; background:#FFFFFF;">
         <button class="tk-mini-btn warn" style="width:100%; padding:8px; font-size:0.95em;" onclick="spinWheel('${w.id}')">돌리기!</button>
       </div>
     </div>
@@ -803,6 +1056,8 @@ function saveWheelItems(id) {
   if (!w || !ta) return;
   w.data.itemsText = ta.value;
   w.data.winner = '';
+  w.data.winnerIdx = -1;
+  w.data.showEdit = false;
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -812,6 +1067,26 @@ function loadStudentsToWheel(id) {
   if (!w || tkStudents.length === 0) return;
   w.data.itemsText = tkStudents.map(s => s.name).join('\n');
   w.data.winner = '';
+  w.data.winnerIdx = -1;
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function removeWheelWinner(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w || w._spinning) return;
+  const items = String(w.data.itemsText || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if (items.length <= 1) return;
+
+  let targetIdx = Number(w.data.winnerIdx);
+  if (!Number.isInteger(targetIdx) || targetIdx < 0 || targetIdx >= items.length || items[targetIdx] !== w.data.winner) {
+    targetIdx = items.indexOf(w.data.winner);
+  }
+  if (targetIdx > -1) items.splice(targetIdx, 1);
+
+  w.data.itemsText = items.join('\n');
+  w.data.winner = '';
+  w.data.winnerIdx = -1;
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -856,6 +1131,7 @@ function spinWheel(id) {
     cancelAnimationFrame(rafId);
     const winIdx = getWheelPointerIndex(w.data.angle, items.length);
     w.data.winner = items[winIdx];
+    w.data.winnerIdx = winIdx;
     w._spinning = false;
     saveToolkitState();
     renderWidgetBody(w);
@@ -1064,42 +1340,51 @@ function renderSeatBody(w, body) {
     ? slots.map(sl => `<option value="${escapeTkHtml(sl.name)}" ${selectedSlot === sl.name ? 'selected' : ''}>${escapeTkHtml(sl.name)}</option>`).join('')
     : '<option value="">저장된 슬롯 없음</option>';
 
+  const showSeatSet = Boolean(d.showSettings);
   body.innerHTML = `
     <div class="tk-seat-wrap">
       <div class="tk-seat-toolbar">
         <div class="tk-seat-toolbar-row">
-          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-            <select class="tk-board-select" onchange="setSeatLayoutMode('${w.id}', this.value)">
-              <option value="group" ${dim.mode === 'group' ? 'selected' : ''}>분단형</option>
-              <option value="line" ${dim.mode === 'line' ? 'selected' : ''}>일자형</option>
-            </select>
-            <select class="tk-board-select" onchange="setSeatLayoutCount('${w.id}', Number(this.value))">${countOpts}</select>
-            <select class="tk-board-select" onchange="setSeatRowCount('${w.id}', Number(this.value))">${rowOpts}</select>
-            <select class="tk-board-select" onchange="setSeatRevealMode('${w.id}', this.value)">
-              <option value="instant" ${d.revealMode === 'instant' ? 'selected' : ''}>즉시 공개</option>
-              <option value="all" ${d.revealMode === 'all' ? 'selected' : ''}>한 번에(3·2·1)</option>
-              <option value="seq" ${d.revealMode === 'seq' ? 'selected' : ''}>순차 공개(3·2·1)</option>
-            </select>
-          </div>
-          <div style="display:flex; align-items:center; gap:5px;">
+          <span style="font-size:0.8em; font-weight:700; color:#475569;">
+            ${dim.mode === 'group' ? `${dim.groups}분단` : `${dim.lines}줄`} · 앞뒤 ${dim.rows}줄 (${tkStudents.length}명)
+          </span>
+          <div style="display:flex; align-items:center; gap:6px;">
             <button class="tk-mini-btn" onclick="undoSeatChange('${w.id}')" ${undoStack.length === 0 || isRevealing ? 'disabled' : ''}>되돌리기(${undoStack.length})</button>
-            <button class="tk-mini-btn primary" onclick="shuffleSeats('${w.id}')">${isRevealing ? '공개 중...' : '자리 섞기'}</button>
-            <button class="tk-mini-btn" onclick="exportSeatsToPng('${w.id}')">PNG</button>
+            <button class="tk-mini-btn primary" onclick="shuffleSeats('${w.id}')" ${isRevealing ? 'disabled' : ''}>${isRevealing ? '공개 중...' : '자리 섞기'}</button>
+            <button class="tk-mini-btn ${showSeatSet ? 'primary' : ''}" onclick="toggleSeatSettings('${w.id}')" ${isRevealing ? 'disabled' : ''}>추가설정</button>
           </div>
         </div>
-        <div class="tk-seat-toolbar-row sub">
-          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-            <select id="seat_slot_sel_${w.id}" class="tk-board-select" onchange="selectSeatSlotName('${w.id}', this.value)" style="max-width:140px;">${slotOpts}</select>
-            <button class="tk-mini-btn" onclick="loadSelectedSeatSlot('${w.id}')" ${slots.length === 0 || isRevealing ? 'disabled' : ''}>불러오기</button>
-            <button class="tk-mini-btn primary" onclick="openSeatSaveOverlay('${w.id}')" ${isRevealing ? 'disabled' : ''}>저장</button>
-            <button class="tk-mini-btn danger" onclick="deleteSelectedSeatSlot('${w.id}')" ${slots.length === 0 || isRevealing ? 'disabled' : ''}>삭제</button>
+        ${showSeatSet ? `
+          <div class="tk-seat-toolbar-row sub">
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <select class="tk-board-select" onchange="setSeatLayoutMode('${w.id}', this.value)">
+                <option value="group" ${dim.mode === 'group' ? 'selected' : ''}>분단형</option>
+                <option value="line" ${dim.mode === 'line' ? 'selected' : ''}>일자형</option>
+              </select>
+              <select class="tk-board-select" onchange="setSeatLayoutCount('${w.id}', Number(this.value))">${countOpts}</select>
+              <select class="tk-board-select" onchange="setSeatRowCount('${w.id}', Number(this.value))">${rowOpts}</select>
+              <select class="tk-board-select" onchange="setSeatRevealMode('${w.id}', this.value)">
+                <option value="instant" ${d.revealMode === 'instant' ? 'selected' : ''}>즉시 공개</option>
+                <option value="all" ${d.revealMode === 'all' ? 'selected' : ''}>한 번에(3·2·1)</option>
+                <option value="seq" ${d.revealMode === 'seq' ? 'selected' : ''}>순차 공개(3·2·1)</option>
+              </select>
+            </div>
+            <button class="tk-mini-btn" onclick="exportSeatsToPng('${w.id}')">PNG 저장</button>
           </div>
-          <div style="display:flex; align-items:center; gap:5px;">
-            <span id="seat_sync_msg_${w.id}" style="font-size:0.74em; color:#475569; font-weight:bold;">${escapeTkHtml(w._syncMsg || '')}</span>
-            <button class="tk-mini-btn warn" onclick="uploadSeatSlotsToFirebase('${w.id}')" ${isRevealing ? 'disabled' : ''}>업로드</button>
-            <button class="tk-mini-btn" style="background:#DBEAFE; color:#1D4ED8; border-color:#93C5FD;" onclick="downloadSeatSlotsFromFirebase('${w.id}')" ${isRevealing ? 'disabled' : ''}>다운로드</button>
+          <div class="tk-seat-toolbar-row sub">
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <select id="seat_slot_sel_${w.id}" class="tk-board-select" onchange="selectSeatSlotName('${w.id}', this.value)" style="max-width:140px;">${slotOpts}</select>
+              <button class="tk-mini-btn" onclick="loadSelectedSeatSlot('${w.id}')" ${slots.length === 0 || isRevealing ? 'disabled' : ''}>불러오기</button>
+              <button class="tk-mini-btn primary" onclick="openSeatSaveOverlay('${w.id}')" ${isRevealing ? 'disabled' : ''}>저장</button>
+              <button class="tk-mini-btn danger" onclick="deleteSelectedSeatSlot('${w.id}')" ${slots.length === 0 || isRevealing ? 'disabled' : ''}>삭제</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:5px;">
+              <span id="seat_sync_msg_${w.id}" style="font-size:0.74em; color:#475569; font-weight:bold;">${escapeTkHtml(w._syncMsg || '')}</span>
+              <button class="tk-mini-btn warn" onclick="uploadSeatSlotsToFirebase('${w.id}')" ${isRevealing ? 'disabled' : ''}>업로드</button>
+              <button class="tk-mini-btn" style="background:#DBEAFE; color:#1D4ED8; border-color:#93C5FD;" onclick="downloadSeatSlotsFromFirebase('${w.id}')" ${isRevealing ? 'disabled' : ''}>다운로드</button>
+            </div>
           </div>
-        </div>
+        ` : ''}
       </div>
       ${unplacedCount > 0 ? `<div style="background:#FEE2E2; color:#B91C1C; font-size:0.78em; font-weight:bold; padding:4px 10px; text-align:center;">좌석 수가 부족해 ${unplacedCount}명이 배치되지 않았습니다. 분단/줄 수를 늘려주세요.</div>` : ''}
       <div class="tk-seat-board">
@@ -1135,6 +1420,14 @@ function renderSeatBody(w, body) {
       });
     }
   }
+}
+
+function toggleSeatSettings(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.showSettings = !w.data.showSettings;
+  saveToolkitState();
+  renderWidgetBody(w);
 }
 
 function clearSeatRevealTimer(id) {

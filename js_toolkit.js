@@ -374,7 +374,7 @@ function normalizeToolkitSettings(raw) {
   const validTypes = TOOLKIT_TOOLS.map(t => t.type);
   s.favorites = (Array.isArray(s.favorites) ? s.favorites : DEFAULT_FAVORITES)
     .filter((t, idx, arr) => validTypes.includes(t) && arr.indexOf(t) === idx)
-    .slice(0, 5);
+    .slice(0, 8);
   if (s.favorites.length === 0) s.favorites = ['clock'];
   if (!['bottom', 'left', 'right'].includes(s.dockPosition)) s.dockPosition = 'bottom';
   s.expandRows = Number(s.expandRows) === 1 ? 1 : 2;
@@ -774,7 +774,7 @@ function renderSettingsModal() {
   ).join('');
 
   const favs = settings.favorites || [];
-  document.getElementById('tkFavCount').innerText = `${favs.length} / 5`;
+  document.getElementById('tkFavCount').innerText = `${favs.length} / 8`;
   document.getElementById('tkFavBtns').innerHTML = TOOLKIT_TOOLS.map(t => {
     const isFav = favs.includes(t.type);
     return `<button class="tk-fav-chip ${isFav ? 'active' : ''}" onclick="toggleFavoriteTool('${t.type}')">${t.label}</button>`;
@@ -828,10 +828,10 @@ function toggleFavoriteTool(type) {
     if (favs.length <= 1) return;
     favs.splice(idx, 1);
   } else {
-    if (favs.length >= 5) {
+    if (favs.length >= 8) {
       const cntEl = document.getElementById('tkFavCount');
       if (cntEl) {
-        cntEl.innerText = '최대 5개까지 선택 가능';
+        cntEl.innerText = '최대 8개까지 선택 가능';
         cntEl.style.color = '#DC2626';
         setTimeout(() => { renderSettingsModal(); }, 1200);
       }
