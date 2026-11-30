@@ -149,6 +149,7 @@ function renderTimerBody(w, body) {
                   <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
                   <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
                   <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
+                  <option value="cuckoo" ${endSound === 'cuckoo' ? 'selected' : ''}>뻐꾹시계</option>
                 </select>
                 <button class="tk-mini-btn" style="padding:3px 7px;" onclick="previewTimerSound('${w.id}')">듣기</button>
               </div>
@@ -399,6 +400,23 @@ function playAlarmTone(toneType) {
     if (toneType === 'warn') {
       scheduleNote(660, 0, 0.1, 'triangle', 0.2);
       scheduleNote(880, 0.12, 0.12, 'triangle', 0.2);
+    } else if (toneType === 'cuckoo') {
+      const playGlide = (startFreq, endFreq, startOffset, dur, peak) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startFreq, now + startOffset);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + startOffset + dur);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur + 0.02);
+      };
+      playGlide(685, 710, 0, 0.11, 0.28);
+      playGlide(587.33, 555, 0.15, 0.21, 0.3);
     } else if (toneType === 'dingdong') {
       scheduleNote(523.25, 0, 0.22, 'sine', 0.28);
       scheduleNote(659.25, 0.2, 0.22, 'sine', 0.28);
