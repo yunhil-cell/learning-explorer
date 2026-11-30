@@ -655,7 +655,7 @@ function buildCubeHtml(val, sizePx, spinOffset, idx) {
   const rot = CUBE_FACE_ROT[val] || { x: 0, y: 0 };
   const rx = rot.x + (spinOffset * 360);
   const ry = rot.y + (spinOffset * 360);
-  const persp = Math.max(360, sizePx * 5);
+  const persp = Math.max(420, sizePx * 6);
 
   return `
     <div class="tk-dice-scene" id="dscene_${idx}" style="width:${sizePx}px; height:${sizePx}px; perspective:${persp}px;">
@@ -676,14 +676,14 @@ function computeDiceLayout(count, availW, availH) {
   const safeH = Math.max(60, availH);
 
   let bestCols = 1;
-  let bestSize = 24;
+  let bestSize = 22;
   let bestWaste = Infinity;
 
   for (let cols = 1; cols <= count; cols++) {
     const rows = Math.ceil(count / cols);
-    const wUnits = cols * 1.26 - 0.26;
-    const hUnits = rows * 1.26 - 0.26;
-    const size = Math.min(200, Math.floor(Math.min(safeW / wUnits, safeH / hUnits)));
+    const wUnits = cols + (cols - 1) * 0.48 + 0.56;
+    const hUnits = rows + (rows - 1) * 0.48 + 0.56;
+    const size = Math.min(150, Math.floor(Math.min(safeW / wUnits, safeH / hUnits)));
     const waste = (cols * rows) - count;
 
     if (size > bestSize || (size === bestSize && waste < bestWaste)) {
@@ -693,8 +693,8 @@ function computeDiceLayout(count, availW, availH) {
     }
   }
 
-  const sizePx = Math.max(24, bestSize);
-  const gapPx = Math.max(6, Math.round(sizePx * 0.25));
+  const sizePx = Math.max(22, bestSize);
+  const gapPx = Math.max(12, Math.round(sizePx * 0.48));
   return { cols: bestCols, sizePx, gapPx };
 }
 
@@ -729,8 +729,8 @@ function renderDiceBody(w, body) {
   const gridEl = document.getElementById('dice_grid_' + w.id);
   if (!gridEl) return;
 
-  const availW = (gridEl.clientWidth || (w.w - 40)) - 16;
-  const availH = (gridEl.clientHeight || (w.h - 160)) - 34;
+  const availW = (gridEl.clientWidth || (w.w - 40)) - 20;
+  const availH = (gridEl.clientHeight || (w.h - 160)) - 42;
   const layout = computeDiceLayout(count, availW, availH);
 
   gridEl.style.gap = layout.gapPx + 'px';
