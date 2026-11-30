@@ -655,9 +655,10 @@ function buildCubeHtml(val, sizePx, spinOffset, idx) {
   const rot = CUBE_FACE_ROT[val] || { x: 0, y: 0 };
   const rx = rot.x + (spinOffset * 360);
   const ry = rot.y + (spinOffset * 360);
+  const persp = Math.max(360, sizePx * 5);
 
   return `
-    <div class="tk-dice-scene" id="dscene_${idx}" style="width:${sizePx}px; height:${sizePx}px; margin:6px;">
+    <div class="tk-dice-scene" id="dscene_${idx}" style="width:${sizePx}px; height:${sizePx}px; perspective:${persp}px;">
       <div class="tk-cube" style="transform: rotateX(${rx}deg) rotateY(${ry}deg);">
         <div class="tk-cube-face" style="transform: translateZ(${half}px);">${renderDiceFacePips(1, sizePx)}</div>
         <div class="tk-cube-face" style="transform: rotateY(90deg) translateZ(${half}px);">${renderDiceFacePips(2, sizePx)}</div>
@@ -670,14 +671,45 @@ function buildCubeHtml(val, sizePx, spinOffset, idx) {
   `;
 }
 
+function computeDiceLayout(count, w) {
+  const curW = w.maximized ? window.innerWidth : (Number(w.w) || 260);
+  const curH = w.maximized ? window.innerHeight : (Number(w.h) || 280);
+  const availW = Math.max(140, curW - 40);
+  const availH = Math.max(84, curH - 148);
+
+  let bestCols = 1;
+  let bestSize = 28;
+  let bestWaste = Infinity;
+
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    const maxByW = availW / (cols + (cols - 1) * 0.28 + 0.3);
+    const maxByH = availH / (rows + (rows - 1) * 0.28 + 0.35);
+    const size = Math.min(220, Math.floor(Math.min(maxByW, maxByH)));
+    const waste = (cols * rows) - count;
+
+    if (size > bestSize || (size === bestSize && waste < bestWaste)) {
+      bestSize = size;
+      bestCols = cols;
+      bestWaste = waste;
+    }
+  }
+
+  const sizePx = Math.max(26, bestSize);
+  const gapPx = Math.max(8, Math.round(sizePx * 0.26));
+  const maxGridW = bestCols * sizePx + (bestCols - 1) * gapPx + 8;
+
+  return { cols: bestCols, sizePx, gapPx, maxGridW };
+}
+
 function renderDiceBody(w, body) {
   const count = Math.min(10, Math.max(1, Number(w.data.count) || 1));
   const values = Array.isArray(w.data.values) ? w.data.values.slice(0, count) : Array(count).fill(1);
   while (values.length < count) values.push(1);
   const spins = Number(w._spins) || 0;
 
-  const sizePx = count <= 2 ? 70 : (count <= 4 ? 56 : 44);
-  const diceHtml = values.map((v, idx) => buildCubeHtml(v, sizePx, spins, `${w.id}_${idx}`)).join('');
+  const layout = computeDiceLayout(count, w);
+  const diceHtml = values.map((v, idx) => buildCubeHtml(v, layout.sizePx, spins, `${w.id}_${idx}`)).join('');
   const totalSum = values.reduce((a, b) => a + Number(b || 0), 0);
 
   let opts = '';
@@ -694,7 +726,7 @@ function renderDiceBody(w, body) {
         </select>
         <span style="font-size:0.82em; font-weight:700; color:#475569; background:#F1F5F9; padding:3px 10px; border-radius:999px;">합계 <b id="dsum_${w.id}" style="color:#0F172A;">${totalSum}</b></span>
       </div>
-      <div class="tk-dice-grid" style="cursor:pointer;" onclick="rollDice('${w.id}')" title="클릭하여 굴리기">${diceHtml}</div>
+      <div class="tk-dice-grid" style="cursor:pointer; gap:${layout.gapPx}px; max-width:${layout.maxGridW}px; margin:0 auto; overflow:hidden;" onclick="rollDice('${w.id}')" title="클릭하여 굴리기">${diceHtml}</div>
       <div class="tk-action-bar">
         <button class="tk-pill-btn" onclick="rollDice('${w.id}')">던지기</button>
       </div>
@@ -712,6 +744,64 @@ function setDiceCount(id, count) {
   renderWidgetBody(w);
 }
 
+function playDiceRollSound(count = 1) {
+  try {
+    const ctx = getTimerAudioCtx();
+    if (!ctx) return;
+
+    const bufLen = Math.floor(ctx.sampleRate * 0.04);
+    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const chData = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      chData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
+    }
+
+    const now = ctx.currentTime;
+    const baseOffsets = [0.02, 0.14, 0.25, 0.35, 0.44, 0.51, 0.57, 0.62];
+    const extraCount = Math.min(5, Math.max(0, count - 1));
+    const offsets = baseOffsets.slice();
+    for (let e = 0; e < extraCount; e++) {
+      offsets.push(0.06 + e * 0.085 + Math.random() * 0.03);
+    }
+    offsets.sort((a, b) => a - b);
+
+    offsets.forEach((offset, idx) => {
+      const progress = idx / Math.max(1, offsets.length - 1);
+      const vol = (0.34 - progress * 0.2) * (0.85 + Math.random() * 0.3);
+      const t = now + offset;
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1400 + Math.random() * 1400, t);
+      filter.Q.setValueAtTime(2.5, t);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(vol * 0.9, t);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(t);
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      const baseFreq = 780 + Math.random() * 480 + progress * 220;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(baseFreq, t);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.42, t + 0.028);
+      oGain.gain.setValueAtTime(vol * 0.42, t);
+      oGain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.032);
+    });
+  } catch (e) {
+    console.warn('주사위 효과음 재생 불가:', e);
+  }
+}
+
 function rollDice(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w || w._rolling) return;
@@ -719,6 +809,7 @@ function rollDice(id) {
   const count = Math.min(10, Math.max(1, Number(w.data.count) || 1));
   w._spins = (Number(w._spins) || 0) + 2;
   w.data.values = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
+  playDiceRollSound(count);
 
   const cubes = document.querySelectorAll(`#body_${id} .tk-cube`);
   const scenes = document.querySelectorAll(`#body_${id} .tk-dice-scene`);

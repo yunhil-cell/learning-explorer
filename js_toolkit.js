@@ -717,12 +717,15 @@ function attachDragAndResize(win, w) {
       w.h = Math.max(140, origH + (ev.clientY - startY));
       win.style.width = w.w + 'px';
       win.style.height = w.h + 'px';
+      if (w.type === 'dice' && !w._rolling) {
+        renderWidgetBody(w);
+      }
     };
 
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      if (w.type === 'qr' || w.type === 'wheel' || w.type === 'race') renderWidgetBody(w);
+      if (['qr', 'wheel', 'race', 'dice'].includes(w.type)) renderWidgetBody(w);
       saveToolkitState();
     };
 
