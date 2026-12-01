@@ -29,33 +29,51 @@
     :root {
       --tk-font-scale: 1;
       /* Surface & Chrome */
-      --tk-surface: #FFFFFF;
-      --tk-surface-sub: #F8FAFC;
-      --tk-surface-muted: #F1F5F9;
+      --tk-surface: #FCFDFF;
+      --tk-surface-sub: #F5F7FB;
+      --tk-surface-muted: #EEF2F7;
       --tk-dark-bg: #0F172A;
       --tk-dark-header: #131C31;
+      --tk-win-border: rgba(255, 255, 255, 0.16);
+      --tk-win-shadow: 0 22px 50px rgba(2, 6, 23, 0.42), 0 4px 14px rgba(2, 6, 23, 0.22);
+      --tk-dock-bg: rgba(255, 255, 255, 0.88);
+      --tk-dock-border: rgba(255, 255, 255, 0.72);
+      --tk-dock-shadow: 0 18px 42px rgba(2, 6, 23, 0.34), 0 0 0 1px rgba(15, 23, 42, 0.08);
       /* Text */
       --tk-text: #0F172A;
       --tk-text-sub: #475569;
       --tk-text-muted: #64748B;
       /* Border */
-      --tk-border: rgba(15, 23, 42, 0.09);
-      --tk-border-strong: rgba(15, 23, 42, 0.16);
+      --tk-border: rgba(15, 23, 42, 0.08);
+      --tk-border-strong: rgba(15, 23, 42, 0.15);
       --tk-border-dark: rgba(255, 255, 255, 0.09);
       /* Accent & Semantic */
       --tk-accent: #2563EB;
       --tk-accent-hover: #1D4ED8;
       --tk-accent-soft: #EFF6FF;
+      --tk-class-accent: #059669;
+      --tk-class-soft: #ECFDF5;
       --tk-danger: #DC2626;
       --tk-danger-soft: #FEF2F2;
       --tk-warn: #D97706;
       --tk-warn-soft: #FFFBEB;
       --tk-success: #059669;
       /* Radius & Motion */
-      --tk-radius-win: 16px;
+      --tk-radius-win: 18px;
       --tk-radius-md: 10px;
       --tk-radius-sm: 8px;
       --tk-ease: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    body[data-theme-tone="light"] {
+      --tk-surface: rgba(255, 255, 255, 0.94);
+      --tk-surface-sub: #F8FAFC;
+      --tk-surface-muted: #F1F5F9;
+      --tk-win-border: rgba(15, 23, 42, 0.13);
+      --tk-win-shadow: 0 14px 36px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
+      --tk-dock-bg: rgba(255, 255, 255, 0.92);
+      --tk-dock-border: rgba(15, 23, 42, 0.1);
+      --tk-dock-shadow: 0 14px 34px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
     }
 
     html, body {
@@ -196,72 +214,76 @@
       transform: translate(calc(-100% - 14px), -50%);
     }
 
-    /* 독 숨기기/보이기 손잡이 */
+    /* 독 접힘 상태 전용 슬림 필(Pill) 복귀 핸들 */
     .tk-dock-toggle {
       position: absolute;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
-      color: #334155;
-      border: 1px solid rgba(203, 213, 225, 0.9);
+      background: var(--tk-dock-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--tk-text);
+      border: 1px solid var(--tk-dock-border);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
-      transition: background 0.15s, color 0.15s;
+      gap: 5px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms var(--tk-ease), background 150ms var(--tk-ease), color 150ms var(--tk-ease);
+    }
+    .tk-dock-wrap.collapsed .tk-dock-toggle {
+      opacity: 1;
+      pointer-events: auto;
     }
     .tk-dock-toggle:hover {
       background: #FFFFFF;
-      color: #2563EB;
+      color: var(--tk-accent);
     }
     .tk-dock-wrap[data-pos="bottom"] .tk-dock-toggle {
-      top: -26px;
+      top: -36px;
       left: 50%;
       transform: translateX(-50%);
-      height: 26px;
-      padding: 0 14px;
-      border-bottom: none;
-      border-radius: 10px 10px 0 0;
+      height: 30px;
+      padding: 0 16px;
+      border-radius: 999px;
       white-space: nowrap;
     }
     .tk-dock-wrap[data-pos="right"] .tk-dock-toggle {
-      left: -28px;
+      left: -36px;
       top: 50%;
       transform: translateY(-50%);
-      width: 28px;
-      padding: 12px 4px;
-      border-right: none;
-      border-radius: 10px 0 0 10px;
+      width: 30px;
+      padding: 14px 4px;
+      border-radius: 999px;
       writing-mode: vertical-rl;
       text-orientation: upright;
     }
     .tk-dock-wrap[data-pos="left"] .tk-dock-toggle {
-      right: -28px;
+      right: -36px;
       top: 50%;
       transform: translateY(-50%);
-      width: 28px;
-      padding: 12px 4px;
-      border-left: none;
-      border-radius: 0 10px 10px 0;
+      width: 30px;
+      padding: 14px 4px;
+      border-radius: 999px;
       writing-mode: vertical-rl;
       text-orientation: upright;
     }
 
     /* 글래스모피즘 독 본체 */
     .tk-dock {
-      background: rgba(255, 255, 255, 0.84);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      border: 1px solid rgba(255, 255, 255, 0.65);
-      border-radius: 18px;
-      padding: 6px;
-      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      background: var(--tk-dock-bg);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid var(--tk-dock-border);
+      border-radius: 20px;
+      padding: 7px 8px;
+      box-shadow: var(--tk-dock-shadow);
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
     .tk-dock-wrap[data-pos="bottom"] .tk-dock {
       flex-direction: row;
@@ -331,15 +353,15 @@
       grid-auto-flow: column;
     }
 
-    /* 보더리스 모던 도구 타일 버튼 */
+    /* 보더리스 모던 도구 타일 버튼 (카테고리 틴트 배지 적용) */
     .tk-tool-btn {
       position: relative;
-      width: 56px;
-      height: 52px;
+      width: 58px;
+      height: 54px;
       border: 1px solid transparent;
-      border-radius: 12px;
+      border-radius: 13px;
       background: transparent;
-      color: #334155;
+      color: var(--tk-text-sub);
       font-weight: 700;
       font-size: 11px;
       letter-spacing: -0.02em;
@@ -348,38 +370,77 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 3px;
       flex-shrink: 0;
       transition: transform 150ms var(--tk-ease), background 150ms var(--tk-ease), color 150ms var(--tk-ease);
       padding: 4px;
     }
+    .tk-tool-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.05);
+      color: #334155;
+      transition: background 150ms var(--tk-ease), color 150ms var(--tk-ease), transform 150ms var(--tk-ease);
+    }
+    .tk-tool-btn[data-cat="basic"] .tk-tool-ico {
+      background: rgba(37, 99, 235, 0.09);
+      color: #1D4ED8;
+    }
+    .tk-tool-btn[data-cat="class"] .tk-tool-ico {
+      background: rgba(5, 150, 105, 0.11);
+      color: #047857;
+    }
     .tk-dock-wrap[data-pos="left"][data-expanded="true"][data-rows="1"] .tk-tool-btn,
     .tk-dock-wrap[data-pos="right"][data-expanded="true"][data-rows="1"] .tk-tool-btn {
-      width: 48px;
-      height: 44px;
+      width: 50px;
+      height: 46px;
       font-size: 10px;
       gap: 2px;
     }
+    .tk-dock-wrap[data-pos="left"][data-expanded="true"][data-rows="1"] .tk-tool-ico,
+    .tk-dock-wrap[data-pos="right"][data-expanded="true"][data-rows="1"] .tk-tool-ico {
+      width: 26px;
+      height: 26px;
+    }
     .tk-tool-btn:hover {
-      background: rgba(15, 23, 42, 0.06);
+      background: rgba(15, 23, 42, 0.05);
       color: var(--tk-text);
-      transform: translateY(-1px);
+      transform: translateY(-2px);
+    }
+    .tk-tool-btn:hover .tk-tool-ico {
+      transform: scale(1.06);
     }
     .tk-tool-btn.active {
       background: var(--tk-accent-soft);
       color: var(--tk-accent);
     }
-    /* 열린 위젯 상태 인디케이터 점 */
+    .tk-tool-btn.active .tk-tool-ico {
+      background: var(--tk-accent);
+      color: #FFFFFF;
+    }
+    .tk-tool-btn[data-cat="class"].active {
+      background: var(--tk-class-soft);
+      color: var(--tk-class-accent);
+    }
+    .tk-tool-btn[data-cat="class"].active .tk-tool-ico {
+      background: var(--tk-class-accent);
+      color: #FFFFFF;
+    }
+    /* 열린 위젯 상태 인디케이터 바 */
     .tk-tool-btn.active::after {
       content: '';
       position: absolute;
-      bottom: 3px;
+      bottom: 2px;
       left: 50%;
       transform: translateX(-50%);
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: var(--tk-accent);
+      width: 12px;
+      height: 3px;
+      border-radius: 999px;
+      background: currentColor;
     }
     .tk-tool-btn.util {
       color: var(--tk-text-sub);
@@ -388,10 +449,14 @@
       background: var(--tk-text);
       color: #FFFFFF;
     }
+    .tk-tool-btn.util.on .tk-tool-ico {
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+    }
     .tk-tool-btn .tk-plus {
       position: absolute;
-      top: 4px;
-      right: 5px;
+      top: 3px;
+      right: 4px;
       width: 14px;
       height: 14px;
       border-radius: 50%;
@@ -401,20 +466,27 @@
       font-weight: 700;
       line-height: 14px;
       text-align: center;
+      z-index: 2;
     }
 
     /* 모던 위젯 창 프레임 */
     .tk-window {
       position: absolute;
       background: var(--tk-surface);
-      border: 1px solid rgba(15, 23, 42, 0.12);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--tk-win-border);
       border-radius: var(--tk-radius-win);
-      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.24), 0 4px 12px rgba(15, 23, 42, 0.08);
+      box-shadow: var(--tk-win-shadow);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       min-width: 210px;
       min-height: 150px;
+      transition: box-shadow 180ms var(--tk-ease);
+    }
+    .tk-window.snapping {
+      box-shadow: 0 0 0 2px var(--tk-accent), var(--tk-win-shadow);
     }
     .tk-window.maximized {
       border-radius: 0;

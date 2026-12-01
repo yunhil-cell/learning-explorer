@@ -19,19 +19,19 @@ const DEFAULT_FAVORITES = ['clock', 'timer', 'memo', 'pick', 'seat'];
 const FONT_SCALE_MAP = { 1: 0.95, 2: 1.1, 3: 1.25, 4: 1.45, 5: 1.65 };
 
 const TOOLKIT_TOOLS = [
-  { type: 'clock',     label: '시계',     multi: false },
-  { type: 'memo',      label: '메모',     multi: true },
-  { type: 'timer',     label: '타이머',   multi: false },
-  { type: 'dday',      label: '디데이',   multi: false },
-  { type: 'checklist', label: '체크',     multi: false },
-  { type: 'dice',      label: '주사위',   multi: false },
-  { type: 'qr',        label: 'QR코드',   multi: false },
-  { type: 'board',     label: '판서',     multi: true },
-  { type: 'pick',      label: '뽑기',     multi: false },
-  { type: 'race',      label: '핀볼',     multi: false },
-  { type: 'wheel',     label: '돌림판',   multi: false },
-  { type: 'seat',      label: '자리배치', multi: false },
-  { type: 'plaza',     label: '길드광장', multi: false }
+  { type: 'clock',     label: '시계',     multi: false, cat: 'basic' },
+  { type: 'memo',      label: '메모',     multi: true,  cat: 'basic' },
+  { type: 'timer',     label: '타이머',   multi: false, cat: 'basic' },
+  { type: 'dday',      label: '디데이',   multi: false, cat: 'basic' },
+  { type: 'checklist', label: '체크',     multi: false, cat: 'basic' },
+  { type: 'dice',      label: '주사위',   multi: false, cat: 'basic' },
+  { type: 'qr',        label: 'QR코드',   multi: false, cat: 'basic' },
+  { type: 'board',     label: '판서',     multi: true,  cat: 'basic' },
+  { type: 'pick',      label: '뽑기',     multi: false, cat: 'class' },
+  { type: 'race',      label: '핀볼',     multi: false, cat: 'class' },
+  { type: 'wheel',     label: '돌림판',   multi: false, cat: 'class' },
+  { type: 'seat',      label: '자리배치', multi: false, cat: 'class' },
+  { type: 'plaza',     label: '길드광장', multi: false, cat: 'class' }
 ];
 
 const TK_SVG = (d, size = 18) =>
@@ -58,7 +58,9 @@ const TK_ICONS = {
   maximize:   TK_SVG('<rect x="4" y="4" width="16" height="16" rx="2"/>', 14),
   restore:    TK_SVG('<rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h9"/>', 14),
   close:      TK_SVG('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 15),
-  resize:     TK_SVG('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>', 14)
+  resize:     TK_SVG('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>', 14),
+  arrange:    TK_SVG('<rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/>'),
+  dockHide:   TK_SVG('<polyline points="6 9 12 15 18 9"/>')
 };
 
 let dockExpanded = false;
@@ -257,6 +259,8 @@ function applyToolkitSettings() {
 
   const theme = TOOLKIT_THEMES[settings.theme] || TOOLKIT_THEMES.slate;
   document.body.style.background = theme.bg;
+  const isLightTheme = !settings.hasCustomBg && ['lavender', 'cream', 'sky'].includes(settings.theme);
+  document.body.setAttribute('data-theme-tone', isLightTheme ? 'light' : 'dark');
 
   const bgLayer = document.getElementById('tkBgLayer');
   const bgOverlay = document.getElementById('tkBgOverlay');
@@ -287,7 +291,7 @@ function applyToolkitSettings() {
     dockWrap.classList.toggle('collapsed', hidden);
   }
   if (dockToggle) {
-    dockToggle.innerText = hidden ? '메뉴 보이기' : '메뉴 숨기기';
+    dockToggle.innerText = hidden ? '메뉴 열기' : '메뉴 숨기기';
   }
 }
 
@@ -310,9 +314,9 @@ function renderDock() {
       ? 'createMemoWidget()'
       : (t.type === 'board' ? 'createBoardWidget()' : `toggleWidget('${t.type}')`);
     return `
-      <button class="tk-tool-btn" data-type="${t.type}" onclick="${clickFn}" title="${t.label}">
+      <button class="tk-tool-btn" data-type="${t.type}" data-cat="${t.cat || 'basic'}" onclick="${clickFn}" title="${t.label}">
         ${t.multi ? '<span class="tk-plus">+</span>' : ''}
-        ${TK_ICONS[t.icon || t.type] || ''}
+        <span class="tk-tool-ico">${TK_ICONS[t.icon || t.type] || ''}</span>
         <span>${t.label}</span>
       </button>
     `;
@@ -321,21 +325,65 @@ function renderDock() {
   const isFs = Boolean(document.fullscreenElement);
   actions.innerHTML = `
     <button class="tk-tool-btn util ${dockExpanded ? 'on' : ''}" onclick="toggleDockExpand()" title="${dockExpanded ? '즐겨찾기만 보기' : '전체 도구 보기'}">
-      ${TK_ICONS.grid}
+      <span class="tk-tool-ico">${TK_ICONS.grid}</span>
       <span>${dockExpanded ? '접기' : '전체'}</span>
     </button>
+    <button class="tk-tool-btn util" onclick="autoArrangeWidgets()" title="열린 위젯 자동 정렬">
+      <span class="tk-tool-ico">${TK_ICONS.arrange}</span>
+      <span>정렬</span>
+    </button>
     <button class="tk-tool-btn util" onclick="openSettingsModal()" title="툴킷 설정">
-      ${TK_ICONS.settings}
+      <span class="tk-tool-ico">${TK_ICONS.settings}</span>
       <span>설정</span>
     </button>
     <button class="tk-tool-btn util ${isFs ? 'on' : ''}" onclick="toggleToolkitFullscreen()" title="전체화면 전환">
-      ${TK_ICONS.fullscreen}
+      <span class="tk-tool-ico">${TK_ICONS.fullscreen}</span>
       <span>${isFs ? '창모드' : '전체화면'}</span>
+    </button>
+    <button class="tk-tool-btn util" onclick="toggleToolkitDock()" title="메뉴바 숨기기">
+      <span class="tk-tool-ico">${TK_ICONS.dockHide}</span>
+      <span>숨김</span>
     </button>
   `;
 
   applyToolkitSettings();
   syncDockActiveState();
+}
+
+function autoArrangeWidgets() {
+  const list = toolkitState.widgets.filter(w => !w.maximized);
+  if (list.length === 0) return;
+
+  const pos = (toolkitState.settings && toolkitState.settings.dockPosition) || 'bottom';
+  const hidden = Boolean(toolkitState.dockHidden);
+  const pad = 16;
+  const gap = 14;
+  const leftSafe = (!hidden && pos === 'left') ? 92 : pad;
+  const rightSafe = (!hidden && pos === 'right') ? 92 : pad;
+  const bottomSafe = (!hidden && pos === 'bottom') ? 92 : pad;
+
+  const areaW = Math.max(320, window.innerWidth - leftSafe - rightSafe);
+  const areaH = Math.max(240, window.innerHeight - pad - bottomSafe);
+
+  const count = list.length;
+  const cols = count === 1 ? 1 : (count <= 4 ? 2 : 3);
+  const rows = Math.ceil(count / cols);
+  const cellW = Math.floor((areaW - gap * (cols - 1)) / cols);
+  const cellH = Math.floor((areaH - gap * (rows - 1)) / rows);
+
+  list.forEach((w, idx) => {
+    const r = Math.floor(idx / cols);
+    const c = idx % cols;
+    const isLastOdd = (idx === count - 1) && (count % cols !== 0);
+    const spanCols = isLastOdd ? (cols - c) : 1;
+    w.x = leftSafe + c * (cellW + gap);
+    w.y = pad + r * (cellH + gap);
+    w.w = cellW * spanCols + gap * (spanCols - 1);
+    w.h = cellH;
+  });
+
+  saveToolkitState();
+  renderAllWidgets();
 }
 
 function toggleDockExpand() {
@@ -645,8 +693,9 @@ function renderAllWidgets() {
 
     win.innerHTML = `
       <div class="tk-win-header">
-        <span>${w.title}</span>
+        <span class="tk-win-title">${w.title}</span>
         <div class="tk-win-actions">
+          <span class="tk-win-extra" id="hdr_extra_${w.id}" style="display:inline-flex; align-items:center; gap:3px;"></span>
           <button class="tk-win-icon-btn ${w.pinned ? 'active' : ''}" onclick="togglePinWidget('${w.id}')" title="항상 위 고정">
             ${TK_ICONS.pin}
           </button>
@@ -687,14 +736,42 @@ function attachDragAndResize(win, w) {
     const onMove = (ev) => {
       const maxX = Math.max(0, window.innerWidth - 100);
       const maxY = Math.max(0, window.innerHeight - 60);
-      w.x = Math.min(maxX, Math.max(0, origX + (ev.clientX - startX)));
-      w.y = Math.min(maxY, Math.max(0, origY + (ev.clientY - startY)));
+      let nx = Math.min(maxX, Math.max(0, origX + (ev.clientX - startX)));
+      let ny = Math.min(maxY, Math.max(0, origY + (ev.clientY - startY)));
+      let snapped = false;
+
+      // Shift 미입력 시 화면 가장자리(16px) 및 다른 위젯 변에 12px 자석 스냅
+      if (!ev.shiftKey) {
+        const SNAP = 12;
+        const GAP = 14;
+        const EDGE = 16;
+        const targetsX = [EDGE, window.innerWidth - EDGE - w.w];
+        const targetsY = [EDGE, window.innerHeight - EDGE - w.h];
+
+        toolkitState.widgets.forEach(o => {
+          if (o.id === w.id || o.maximized) return;
+          targetsX.push(o.x, o.x + o.w + GAP, o.x - w.w - GAP, o.x + o.w - w.w);
+          targetsY.push(o.y, o.y + o.h + GAP, o.y - w.h - GAP, o.y + o.h - w.h);
+        });
+
+        for (const tx of targetsX) {
+          if (Math.abs(nx - tx) <= SNAP) { nx = tx; snapped = true; break; }
+        }
+        for (const ty of targetsY) {
+          if (Math.abs(ny - ty) <= SNAP) { ny = ty; snapped = true; break; }
+        }
+      }
+
+      w.x = Math.min(maxX, Math.max(0, Math.round(nx)));
+      w.y = Math.min(maxY, Math.max(0, Math.round(ny)));
       win.style.left = w.x + 'px';
       win.style.top = w.y + 'px';
+      win.classList.toggle('snapping', snapped);
       positionWidgetExternalPanel(w);
     };
 
     const onUp = () => {
+      win.classList.remove('snapping');
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       saveToolkitState();
