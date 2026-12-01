@@ -539,6 +539,18 @@
       align-items: center;
       gap: 3px;
     }
+    .tk-win-badge {
+      font-size: 0.85em;
+      font-weight: 700;
+      color: var(--tk-text-sub);
+      background: var(--tk-surface-muted);
+      border: 1px solid var(--tk-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
     .tk-win-icon-btn {
       width: 26px;
       height: 26px;
@@ -552,6 +564,10 @@
       justify-content: center;
       padding: 0;
       transition: background 150ms var(--tk-ease), color 150ms var(--tk-ease);
+    }
+    .tk-win-icon-btn svg {
+      width: 15px;
+      height: 15px;
     }
     .tk-win-icon-btn:hover {
       background: rgba(15, 23, 42, 0.07);
@@ -666,16 +682,25 @@
       text-align: center;
     }
     .tk-clock-time {
-      font-size: clamp(24px, min(18cqw, 38cqh), 240px);
+      display: inline-flex;
+      align-items: baseline;
+      font-size: clamp(28px, min(22cqw, 44cqh), 260px);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.03em;
-      line-height: 1.08;
+      letter-spacing: -0.01em;
+      line-height: 1.02;
+    }
+    .tk-clock-sec {
+      font-size: 0.44em;
+      font-weight: 700;
+      color: #94A3B8;
+      margin-left: 0.08em;
+      letter-spacing: 0.02em;
     }
     .tk-clock-date {
-      font-size: clamp(13px, min(4.8cqw, 10.5cqh), 44px);
+      font-size: clamp(13px, min(5cqw, 11cqh), 44px);
       color: #94A3B8;
-      margin-top: 8px;
+      margin-top: 10px;
       letter-spacing: 0.01em;
     }
 
@@ -848,10 +873,10 @@
     }
     .tk-timer-progress {
       position: absolute;
-      left: 14%;
-      right: 14%;
-      bottom: 6px;
-      height: 5px;
+      left: 10%;
+      right: 10%;
+      bottom: 8px;
+      height: 10px;
       border-radius: 999px;
       background: #E2E8F0;
       overflow: hidden;
@@ -1268,13 +1293,50 @@
     .tk-pick-home {
       flex: 1;
       min-height: 0;
+      container-type: size;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 18px;
-      padding: 24px;
+      justify-content: safe center;
+      gap: 16px;
+      padding: 20px;
+      overflow-y: auto;
       background: var(--tk-surface-sub);
+    }
+    @container (max-height: 310px) {
+      .tk-pick-home {
+        gap: 8px;
+        padding: 10px 16px;
+      }
+      .tk-pick-home-title strong {
+        font-size: 0.96em;
+      }
+      .tk-pick-home-title span {
+        display: none;
+      }
+      .tk-pick-home-grid {
+        gap: 10px;
+      }
+      .tk-pick-mode-card {
+        flex-direction: row;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 12px 16px;
+        gap: 12px;
+      }
+      .tk-pick-mode-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        flex-shrink: 0;
+      }
+      .tk-pick-mode-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+      .tk-pick-mode-cta {
+        display: none;
+      }
     }
     .tk-pick-home-title {
       text-align: center;

@@ -4,7 +4,9 @@
 function renderClockBody(w, body) {
   body.innerHTML = `
     <div class="tk-clock-wrap">
-      <div class="tk-clock-time" id="clk_time_${w.id}">00:00:00</div>
+      <div class="tk-clock-time" id="clk_time_${w.id}">
+        <span id="clk_hm_${w.id}">00:00</span><span class="tk-clock-sec" id="clk_s_${w.id}">:00</span>
+      </div>
       <div class="tk-clock-date" id="clk_date_${w.id}"></div>
     </div>
   `;
@@ -20,9 +22,11 @@ function updateClockWidgets() {
   const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
 
   toolkitState.widgets.filter(w => w.type === 'clock').forEach(w => {
-    const tEl = document.getElementById('clk_time_' + w.id);
+    const hmEl = document.getElementById('clk_hm_' + w.id);
+    const sEl = document.getElementById('clk_s_' + w.id);
     const dEl = document.getElementById('clk_date_' + w.id);
-    if (tEl) tEl.innerText = `${h}:${m}:${s}`;
+    if (hmEl) hmEl.innerText = `${h}:${m}`;
+    if (sEl) sEl.innerText = `:${s}`;
     if (dEl) dEl.innerText = dateStr;
   });
 }
@@ -96,6 +100,14 @@ function renderTimerBody(w, body) {
 
   const bar = getTimerBarState(rt.remainMs, curTotal);
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
+  const hdrExtra = document.getElementById('hdr_extra_' + w.id);
+  if (hdrExtra) {
+    hdrExtra.innerHTML = isTimer ? `
+      <button class="tk-win-icon-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleTimerSettings('${w.id}')" title="시간 및 알람 설정">
+        ${gearIcon}
+      </button>
+    ` : '';
+  }
 
   body.innerHTML = `
     <div class="tk-timer-wrap">
@@ -104,11 +116,6 @@ function renderTimerBody(w, body) {
           <button class="tk-timer-tab ${isTimer ? 'active' : ''}" onclick="switchTimerMode('${w.id}', 'timer')">타이머</button>
           <button class="tk-timer-tab ${!isTimer ? 'active' : ''}" onclick="switchTimerMode('${w.id}', 'stopwatch')">스톱워치</button>
         </div>
-        ${isTimer ? `
-          <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleTimerSettings('${w.id}')" title="시간 및 알람 설정">
-            ${gearIcon}
-          </button>
-        ` : ''}
       </div>
       <div id="tm_disp_${w.id}" class="tk-timer-display ${rt.ended ? 'ended' : ''}">
         <span id="tm_txt_${w.id}">${isTimer ? formatSecDisplay(rt.remainMs) : formatMsDisplay(rt.elapsedMs)}</span>
@@ -510,12 +517,17 @@ function setMemoFontSize(id, sizePx) {
 function renderDdayBody(w, body) {
   const dText = calcDdayText(w.data.targetDate);
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
+  const hdrExtra = document.getElementById('hdr_extra_' + w.id);
+  if (hdrExtra) {
+    hdrExtra.innerHTML = `
+      <button class="tk-win-icon-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleDdaySettings('${w.id}')" title="일정 설정">
+        ${gearIcon}
+      </button>
+    `;
+  }
 
   body.innerHTML = `
     <div class="tk-dday-wrap">
-      <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" style="position:absolute; top:10px; right:10px;" onclick="toggleDdaySettings('${w.id}')" title="일정 설정">
-        ${gearIcon}
-      </button>
       <div class="tk-dday-stage">
         <div class="tk-dday-num">${dText}</div>
         <div class="tk-dday-label">${escapeTkHtml(w.data.label || '일정을 설정하세요')}</div>
@@ -599,10 +611,12 @@ function renderChecklistBody(w, body) {
     </div>
   `).join('');
 
+  const hdrExtra = document.getElementById('hdr_extra_' + w.id);
+  if (hdrExtra) {
+    hdrExtra.innerHTML = `<span class="tk-win-badge">${doneCount} / ${items.length}</span>`;
+  }
+
   body.innerHTML = `
-    <div class="tk-toolbar">
-      <span class="tk-toolbar-meta">완료 <b style="color:var(--tk-text);">${doneCount} / ${items.length}</b></span>
-    </div>
     <div class="tk-check-list">${rows || '<div style="color:#94A3B8; text-align:center; padding-top:24px; font-size:0.85em;">아래에 할 일을 추가해 보세요.</div>'}</div>
     <div class="tk-check-footer">
       <input id="chk_in_${w.id}" type="text" placeholder="할 일 입력 후 엔터"
@@ -893,20 +907,21 @@ function renderQrBody(w, body) {
   const label = w.data.label !== undefined ? w.data.label : '배움 원정대 접속';
   const curW = w.maximized ? window.innerWidth : w.w;
   const curH = w.maximized ? window.innerHeight : w.h;
-  const size = Math.max(90, Math.min(curW - 48, curH - 105));
+  const size = Math.max(90, Math.min(curW - 48, curH - 96));
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
+  const hdrExtra = document.getElementById('hdr_extra_' + w.id);
+  if (hdrExtra) {
+    hdrExtra.innerHTML = `
+      <button class="tk-win-icon-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleQrSettings('${w.id}')" title="QR 주소 설정">
+        ${gearIcon}
+      </button>
+    `;
+  }
 
   body.innerHTML = `
-    <div style="width:100%; height:100%; display:flex; flex-direction:column; background:var(--tk-surface-sub);">
-      <div class="tk-toolbar">
-        <span class="tk-toolbar-meta" style="color:var(--tk-text); overflow:hidden; text-overflow:ellipsis;">${escapeTkHtml(label || 'QR 코드')}</span>
-        <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleQrSettings('${w.id}')" title="QR 주소 설정">
-          ${gearIcon}
-        </button>
-      </div>
-      <div style="flex:1; display:flex; align-items:center; justify-content:center; padding:12px; min-height:0;">
-        <div id="qr_box_${w.id}" class="tk-qr-frame"></div>
-      </div>
+    <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:12px; background:var(--tk-surface-sub);">
+      <div id="qr_box_${w.id}" class="tk-qr-frame"></div>
+      ${label ? `<div style="font-size:0.8em; font-weight:700; color:var(--tk-text); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeTkHtml(label)}</div>` : ''}
     </div>
   `;
 
