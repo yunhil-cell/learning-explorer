@@ -79,16 +79,24 @@ function renderPickBody(w, body) {
         </div>
         ${filterPanelHtml}
         <div class="tk-pick-home">
-          <button class="tk-pick-mode-card" onclick="enterPickMode('${w.id}', 'random')">
-            <div class="tk-pick-mode-icon">${randIcon}</div>
-            <div style="font-size:1.05em; font-weight:700; color:#0F172A;">랜덤 뽑기</div>
-            <div style="font-size:0.76em; color:#64748B; line-height:1.4;">카드를 순회하며 한 명씩<br>무작위로 뽑습니다</div>
-          </button>
-          <button class="tk-pick-mode-card" onclick="enterPickMode('${w.id}', 'capsule')">
-            <div class="tk-pick-mode-icon" style="background:#ECFDF5; color:#059669;">${capIcon}</div>
-            <div style="font-size:1.05em; font-weight:700; color:#0F172A;">캡슐 뽑기</div>
-            <div style="font-size:0.76em; color:#64748B; line-height:1.4;">캡슐로 가려 섞은 뒤<br>직접 눌러서 엽니다</div>
-          </button>
+          <div class="tk-pick-home-title">
+            <strong>뽑기 방식을 선택하세요</strong>
+            <span>결석생을 제외한 ${activeList.length}명의 학생이 참여합니다</span>
+          </div>
+          <div class="tk-pick-home-grid">
+            <button class="tk-pick-mode-card" onclick="enterPickMode('${w.id}', 'random')">
+              <div class="tk-pick-mode-icon">${randIcon}</div>
+              <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">랜덤 뽑기</div>
+              <div style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">카드를 순회하며 한 명씩<br>무작위로 뽑습니다</div>
+              <span class="tk-pick-mode-cta">시작하기</span>
+            </button>
+            <button class="tk-pick-mode-card emerald" onclick="enterPickMode('${w.id}', 'capsule')">
+              <div class="tk-pick-mode-icon">${capIcon}</div>
+              <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">캡슐 뽑기</div>
+              <div style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">캡슐로 가려 섞은 뒤<br>직접 눌러서 엽니다</div>
+              <span class="tk-pick-mode-cta">시작하기</span>
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -125,7 +133,7 @@ function renderPickBody(w, body) {
           </div>
         </div>
         ${filterPanelHtml}
-        <div class="tk-pick-grid">${tkStudents.length ? cardsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
+        <div class="tk-pick-grid ${showAv ? '' : 'no-avatar'}" style="--pick-cols:${Math.min(8, Math.max(4, Math.ceil(Math.sqrt(Math.max(1, activeList.length) * 1.7))))}; --pick-rows:${Math.max(1, Math.ceil(Math.max(1, activeList.length) / Math.min(8, Math.max(4, Math.ceil(Math.sqrt(Math.max(1, activeList.length) * 1.7))))))};">${tkStudents.length ? cardsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
         <div class="tk-action-bar" style="background:#FFFFFF; border-top:1px solid #F1F5F9;">
           <button class="tk-pill-btn accent" onclick="runRandomPick('${w.id}')" ${remainCount === 0 || w._picking ? 'disabled' : ''}>
             ${remainCount === 0 ? '모두 뽑혔습니다' : (w._picking ? '뽑는 중...' : '뽑기')}
@@ -161,11 +169,15 @@ function renderPickBody(w, body) {
     return `
       <div class="tk-capsule-card ${w._shuffling ? 'shuffling' : ''}">
         <button class="tk-capsule-cover" onclick="openCapsuleCard('${w.id}', '${escapeTkHtml(name)}')" ${w._shuffling ? 'disabled' : ''} title="눌러서 열기">
-          <span class="tk-capsule-btn-dot"></span>
+          <span class="tk-capsule-orb"><span class="tk-capsule-btn-dot"></span></span>
         </button>
       </div>
     `;
   }).join('');
+
+  // 캡슐 뽑기: 1줄 최대 8명 규칙을 유지하며 세로 높이를 꽉 채우는 행/열 계산
+  const capCols = Math.min(8, Math.max(1, order.length));
+  const capRows = Math.max(1, Math.ceil(order.length / capCols));
 
   body.innerHTML = `
     <div style="width:100%; height:100%; display:flex; flex-direction:column; position:relative;">
@@ -182,7 +194,7 @@ function renderPickBody(w, body) {
         </div>
       </div>
       ${filterPanelHtml}
-      <div class="tk-pick-grid capsule-8">${tkStudents.length ? capsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
+      <div class="tk-pick-grid ${showAv ? '' : 'no-avatar'}" style="--pick-cols:${capCols}; --pick-rows:${capRows};">${tkStudents.length ? capsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
       ${d.capsulePopup ? renderPickWinnerOverlay(w, d.capsulePopup) : ''}
     </div>
   `;
