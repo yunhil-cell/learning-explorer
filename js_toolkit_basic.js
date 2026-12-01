@@ -905,9 +905,6 @@ function getDefaultGameUrl() {
 function renderQrBody(w, body) {
   const url = w.data.url || getDefaultGameUrl();
   const label = w.data.label !== undefined ? w.data.label : '배움 원정대 접속';
-  const curW = w.maximized ? window.innerWidth : w.w;
-  const curH = w.maximized ? window.innerHeight : w.h;
-  const size = Math.max(90, Math.min(curW - 48, curH - 96));
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
   const hdrExtra = document.getElementById('hdr_extra_' + w.id);
   if (hdrExtra) {
@@ -919,15 +916,17 @@ function renderQrBody(w, body) {
   }
 
   body.innerHTML = `
-    <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:12px; background:var(--tk-surface-sub);">
-      <div id="qr_box_${w.id}" class="tk-qr-frame"></div>
-      ${label ? `<div style="font-size:0.8em; font-weight:700; color:var(--tk-text); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeTkHtml(label)}</div>` : ''}
+    <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 12px 12px; background:var(--tk-surface-sub); min-height:0;">
+      ${label ? `<div style="flex-shrink:0; font-size:0.86em; font-weight:700; color:var(--tk-text); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center;">${escapeTkHtml(label)}</div>` : ''}
+      <div class="tk-qr-stage">
+        <div id="qr_box_${w.id}" class="tk-qr-frame"></div>
+      </div>
     </div>
   `;
 
   const box = document.getElementById('qr_box_' + w.id);
   if (box && typeof QRCode !== 'undefined') {
-    new QRCode(box, { text: url, width: size, height: size });
+    new QRCode(box, { text: url, width: 384, height: 384 });
   } else if (box) {
     box.innerHTML = '<div style="font-size:0.8em; color:#EF4444;">QR 라이브러리를 불러오지 못했습니다.</div>';
   }

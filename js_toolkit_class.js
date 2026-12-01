@@ -87,13 +87,13 @@ function renderPickBody(w, body) {
             <button class="tk-pick-mode-card" onclick="enterPickMode('${w.id}', 'random')">
               <div class="tk-pick-mode-icon">${randIcon}</div>
               <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">랜덤 뽑기</div>
-              <div style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">카드를 순회하며 한 명씩<br>무작위로 뽑습니다</div>
+              <div class="tk-pick-mode-desc" style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">카드를 순회하며 한 명씩<br>무작위로 뽑습니다</div>
               <span class="tk-pick-mode-cta">시작하기</span>
             </button>
             <button class="tk-pick-mode-card emerald" onclick="enterPickMode('${w.id}', 'capsule')">
               <div class="tk-pick-mode-icon">${capIcon}</div>
               <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">캡슐 뽑기</div>
-              <div style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">캡슐로 가려 섞은 뒤<br>직접 눌러서 엽니다</div>
+              <div class="tk-pick-mode-desc" style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">캡슐로 가려 섞은 뒤<br>직접 눌러서 엽니다</div>
               <span class="tk-pick-mode-cta">시작하기</span>
             </button>
           </div>
@@ -911,6 +911,8 @@ function startPinballRace(id) {
     tick: 0,
     camY: 0,
     lastProgressTime: Date.now(),
+    lastHudUpdate: 0,
+    lastHudFinishedCount: -1,
     rafId: null
   };
   pinballRuntime[id] = rt;
@@ -963,21 +965,27 @@ function startPinballRace(id) {
       curRt.lastProgressTime = Date.now();
     }
 
-    // 좌측 분리 사이드바에 실시간 전체 순위 갱신
-    const hud = document.getElementById('pb_hud_' + id);
-    if (hud) {
-      const activeSorted = activeMarbles.slice().sort((a, b) => b.position.y - a.position.y);
-      const allRankItems = [
-        ...curRt.finished.map(n => ({ name: n, done: true })),
-        ...activeSorted.map(m => ({ name: m.studentName, done: false }))
-      ];
-      const rowsHtml = allRankItems.map((item, idx) =>
-        `<div class="tk-pinball-hud-item ${item.done ? 'done' : ''}">${idx + 1}. <b>${escapeTkHtml(item.name)}</b></div>`
-      ).join('');
-      hud.innerHTML =
-        `<div style="font-size:0.8em; color:#94A3B8; font-weight:700;">완주 ${curRt.finished.length} / ${totalCount}</div>` +
-        `<div class="tk-pinball-hud-grid">${rowsHtml}</div>`;
-      layoutPinballSidebar(id, totalCount);
+    // 좌측 분리 사이드바에 실시간 전체 순위 갱신 (150ms 스로틀링 + 완주 발생 시 즉시 반영)
+    const nowTs = Date.now();
+    const finishedChanged = curRt.finished.length !== curRt.lastHudFinishedCount;
+    if (finishedChanged || nowTs - curRt.lastHudUpdate >= 150) {
+      curRt.lastHudUpdate = nowTs;
+      curRt.lastHudFinishedCount = curRt.finished.length;
+      const hud = document.getElementById('pb_hud_' + id);
+      if (hud) {
+        const activeSorted = activeMarbles.slice().sort((a, b) => b.position.y - a.position.y);
+        const allRankItems = [
+          ...curRt.finished.map(n => ({ name: n, done: true })),
+          ...activeSorted.map(m => ({ name: m.studentName, done: false }))
+        ];
+        const rowsHtml = allRankItems.map((item, idx) =>
+          `<div class="tk-pinball-hud-item ${item.done ? 'done' : ''}">${idx + 1}. <b>${escapeTkHtml(item.name)}</b></div>`
+        ).join('');
+        hud.innerHTML =
+          `<div style="font-size:0.8em; color:#94A3B8; font-weight:700;">완주 ${curRt.finished.length} / ${totalCount}</div>` +
+          `<div class="tk-pinball-hud-grid">${rowsHtml}</div>`;
+        layoutPinballSidebar(id, totalCount);
+      }
     }
 
     const cv = document.getElementById('pb_cv_' + id);
@@ -1426,8 +1434,9 @@ function renderSeatBody(w, body) {
           </div>
         `;
       } else {
+        const pinIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.pin) ? TK_ICONS.pin : '';
         gridHtml += `
-          <div class="tk-seat-card ${isSelected ? 'selected' : ''} ${isHidden ? 'concealed' : ''}"
+          <div class="tk-seat-card ${isSelected ? 'selected' : ''} ${isHidden ? 'concealed' : ''} ${isLocked ? 'is-locked' : ''}"
                draggable="${name && !isRevealing ? 'true' : 'false'}"
                ondragstart="handleSeatDragStart(event, '${w.id}', ${idx})"
                ondragover="handleSeatDragOver(event, this)"
@@ -1435,7 +1444,7 @@ function renderSeatBody(w, body) {
                ondrop="handleSeatDrop(event, '${w.id}', ${idx})"
                onclick="handleSeatClick('${w.id}', ${idx})">
             ${!name && !isRevealing ? `<button class="tk-seat-deact-btn" onclick="event.stopPropagation(); deactivateSeatSlot('${w.id}', ${idx})" title="점선 빈 자리로 변경">&times;</button>` : ''}
-            <button class="tk-seat-pin-dot ${isLocked ? 'locked' : ''}" onclick="event.stopPropagation(); toggleSeatLock('${w.id}', ${idx})" title="고정석 설정/해제"></button>
+            <button class="tk-seat-pin-dot ${isLocked ? 'locked' : ''}" onclick="event.stopPropagation(); toggleSeatLock('${w.id}', ${idx})" title="고정석 설정/해제">${pinIcon}</button>
             <b>${isHidden ? '?' : (name ? escapeTkHtml(name) : '<span style="color:#94A3B8; font-weight:normal; font-size:0.85em;">빈 책상</span>')}</b>
           </div>
         `;

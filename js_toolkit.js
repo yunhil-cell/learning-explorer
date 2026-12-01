@@ -25,7 +25,7 @@ const TOOLKIT_TOOLS = [
   { type: 'dday',      label: '디데이',   multi: false, cat: 'basic' },
   { type: 'checklist', label: '체크',     multi: false, cat: 'basic' },
   { type: 'dice',      label: '주사위',   multi: false, cat: 'basic' },
-  { type: 'qr',        label: 'QR코드',   multi: false, cat: 'basic' },
+  { type: 'qr',        label: 'QR코드',   multi: true,  cat: 'basic' },
   { type: 'board',     label: '판서',     multi: true,  cat: 'basic' },
   { type: 'pick',      label: '뽑기',     multi: false, cat: 'class' },
   { type: 'race',      label: '핀볼',     multi: false, cat: 'class' },
@@ -312,7 +312,9 @@ function renderDock() {
   grid.innerHTML = visibleTools.map(t => {
     const clickFn = t.type === 'memo'
       ? 'createMemoWidget()'
-      : (t.type === 'board' ? 'createBoardWidget()' : `toggleWidget('${t.type}')`);
+      : (t.type === 'board'
+        ? 'createBoardWidget()'
+        : (t.type === 'qr' ? 'createQrWidget()' : `toggleWidget('${t.type}')`));
     return `
       <button class="tk-tool-btn" data-type="${t.type}" data-cat="${t.cat || 'basic'}" onclick="${clickFn}" title="${t.label}">
         ${t.multi ? '<span class="tk-plus">+</span>' : ''}
@@ -482,7 +484,7 @@ function resetToolkitLayout() {
   const curSeatSlots = toolkitState.seatSlots || [];
 
   toolkitState.widgets.forEach(w => {
-    if (w.type !== 'memo' && w.type !== 'board') {
+    if (w.type !== 'memo' && w.type !== 'board' && w.type !== 'qr') {
       curSavedData[w.type] = JSON.parse(JSON.stringify(w.data || {}));
     }
   });
@@ -595,6 +597,26 @@ function createBoardWidget() {
   renderAllWidgets();
 }
 
+function createQrWidget() {
+  const scale = FONT_SCALE_MAP[(toolkitState.settings && toolkitState.settings.fontScale) || 3] || 1.25;
+  const offset = (toolkitState.widgets.length % 6) * 26;
+  const qrId = 'qr_' + Date.now();
+  toolkitState.topZ += 1;
+  toolkitState.widgets.push({
+    id: qrId,
+    type: 'qr',
+    title: 'QR 코드',
+    x: 70 + offset,
+    y: 50 + offset,
+    w: Math.round(280 * scale),
+    h: Math.round(330 * scale),
+    z: toolkitState.topZ,
+    data: { url: getDefaultGameUrl(), label: '배움 원정대 접속' }
+  });
+  saveToolkitState();
+  renderAllWidgets();
+}
+
 function closeWidget(id) {
   if (timerRuntime[id]) {
     if (typeof stopTimerAlarms === 'function') stopTimerAlarms(id);
@@ -608,7 +630,7 @@ function closeWidget(id) {
     stopToolkitPlaza(id);
   }
   const target = toolkitState.widgets.find(w => w.id === id);
-  if (target && target.type !== 'memo' && target.type !== 'board') {
+  if (target && target.type !== 'memo' && target.type !== 'board' && target.type !== 'qr') {
     if (!toolkitState.savedData) toolkitState.savedData = {};
     if (!toolkitState.savedLayout) toolkitState.savedLayout = {};
     toolkitState.savedData[target.type] = JSON.parse(JSON.stringify(target.data || {}));
@@ -807,7 +829,7 @@ function attachDragAndResize(win, w) {
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      if (['qr', 'wheel', 'race', 'dice'].includes(w.type)) renderWidgetBody(w);
+      if (['wheel', 'race', 'dice'].includes(w.type)) renderWidgetBody(w);
       saveToolkitState();
     };
 
