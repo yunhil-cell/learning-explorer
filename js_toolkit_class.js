@@ -73,8 +73,8 @@ function renderPickBody(w, body) {
 
     body.innerHTML = `
       <div style="width:100%; height:100%; display:flex; flex-direction:column;">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid #E2E8F0; background:#FFFFFF;">
-          <span style="font-size:0.8em; font-weight:700; color:#475569;">참여 인원: <b>${activeList.length}명</b></span>
+        <div class="tk-toolbar">
+          <span class="tk-toolbar-meta">참여 인원 <b style="color:var(--tk-text);">${activeList.length}명</b></span>
           <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')">결석제외</button>
         </div>
         ${filterPanelHtml}
@@ -113,13 +113,13 @@ function renderPickBody(w, body) {
     }).join('');
 
     body.innerHTML = `
-      <div style="width:100%; height:100%; display:flex; flex-direction:column; position:relative; background:#F8FAFC;">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px 4px; gap:6px; flex-wrap:wrap;">
-          <div style="display:flex; align-items:center; gap:6px;">
+      <div style="width:100%; height:100%; display:flex; flex-direction:column; position:relative; background:var(--tk-surface-sub);">
+        <div class="tk-toolbar">
+          <div class="tk-toolbar-group">
             <button class="tk-mini-btn" onclick="backToPickHome('${w.id}')" ${w._picking ? 'disabled' : ''}>돌아가기</button>
-            <span style="font-size:0.76em; color:#64748B; font-weight:700;">${remainCount} / ${activeList.length}</span>
+            <span class="tk-toolbar-meta">${remainCount} / ${activeList.length}</span>
           </div>
-          <div style="display:flex; gap:5px;">
+          <div class="tk-toolbar-group">
             <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')" ${w._picking ? 'disabled' : ''}>결석제외</button>
             <button class="tk-mini-btn" onclick="resetPickHistory('${w.id}')">초기화</button>
           </div>
@@ -169,15 +169,16 @@ function renderPickBody(w, body) {
 
   body.innerHTML = `
     <div style="width:100%; height:100%; display:flex; flex-direction:column; position:relative;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-bottom:1px solid #E2E8F0; background:#FFFFFF; gap:6px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:6px;">
+      <div class="tk-toolbar">
+        <div class="tk-toolbar-group">
           <button class="tk-mini-btn" onclick="backToPickHome('${w.id}')" ${w._shuffling ? 'disabled' : ''}>돌아가기</button>
-          <span style="font-size:0.78em; color:#475569;">남은 캡슐: <b>${remainCap}/${order.length}</b></span>
+          <span class="tk-toolbar-meta">남은 캡슐 <b style="color:var(--tk-text);">${remainCap} / ${order.length}</b></span>
         </div>
-        <div style="display:flex; gap:5px;">
+        <div class="tk-toolbar-group">
           <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')" ${w._shuffling ? 'disabled' : ''}>결석제외</button>
           <button class="tk-mini-btn" onclick="resetPickHistory('${w.id}')">초기화</button>
-          <button class="tk-mini-btn warn" onclick="shuffleCapsules('${w.id}')" ${w._shuffling || remainCap === 0 ? 'disabled' : ''}>${w._shuffling ? '섞는 중...' : '섞기'}</button>
+          <!-- 메인 실행 버튼(섞기)을 Primary로 통일 -->
+          <button class="tk-mini-btn primary" onclick="shuffleCapsules('${w.id}')" ${w._shuffling || remainCap === 0 ? 'disabled' : ''}>${w._shuffling ? '섞는 중...' : '섞기'}</button>
         </div>
       </div>
       ${filterPanelHtml}
@@ -480,25 +481,25 @@ function renderRaceBody(w, body) {
 
   body.innerHTML = `
     <div style="width:100%; height:100%; display:flex; flex-direction:column;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-bottom:1px solid #E2E8F0; gap:6px; flex-wrap:wrap; flex-shrink:0;">
-        <div style="display:flex; align-items:center; gap:5px;">
+      <!-- 다크 창 헤더와 일체화된 상단 툴바 + 중복 내부 필터 패널 제거 -->
+      <div class="tk-toolbar dark">
+        <div class="tk-toolbar-group">
           <select class="tk-board-select" onchange="setPinballTargetRank('${w.id}', this.value)" ${isRunning ? 'disabled' : ''}>
             <option value="1" ${targetRank === '1' ? 'selected' : ''}>1등 당첨</option>
             <option value="2" ${targetRank === '2' ? 'selected' : ''}>2등 당첨</option>
             <option value="3" ${targetRank === '3' ? 'selected' : ''}>3등 당첨</option>
             <option value="last" ${targetRank === 'last' ? 'selected' : ''}>꼴찌 당첨</option>
           </select>
-          <span style="font-size:0.78em; font-weight:bold; color:#334155;">구슬 ${participants.length}개</span>
+          <span class="tk-toolbar-meta">구슬 ${participants.length}개</span>
         </div>
-        <div style="display:flex; gap:4px; align-items:center;">
-          <button class="tk-mini-btn" onclick="toggleWidgetFilter('${w.id}')" ${isRunning ? 'disabled' : ''}>참여/가중치</button>
+        <div class="tk-toolbar-group">
+          <button class="tk-mini-btn ${w.data.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')" ${isRunning ? 'disabled' : ''}>참여/가중치</button>
           <button id="pb_spd_${w.id}" class="tk-mini-btn ${w._fast ? 'primary' : ''}" onclick="togglePinballSpeed('${w.id}')">2배속</button>
           <button class="tk-mini-btn" onclick="shakePinballMarbles('${w.id}')" ${!isRunning ? 'disabled' : ''}>흔들기</button>
-          <button class="tk-mini-btn warn" onclick="startPinballRace('${w.id}')">${isRunning ? '진행중...' : '출발!'}</button>
+          <button class="tk-mini-btn primary" onclick="startPinballRace('${w.id}')" ${isRunning ? 'disabled' : ''}>${isRunning ? '진행중...' : '출발'}</button>
           ${isRunning ? `<button class="tk-mini-btn danger" onclick="resetPinballView('${w.id}')">중단</button>` : ''}
         </div>
       </div>
-      ${w.data.showFilter ? `<div class="tk-sub-panel"><b>이름 클릭: 결석 제외 / 파란 숫자 클릭: 구슬 개수(x1~x5)</b><div class="tk-chip-grid">${chipsHtml}</div></div>` : ''}
       <div class="tk-pinball-body">
         <div id="pb_hud_${w.id}" class="tk-pinball-sidebar">
           <div><b>대기: ${participants.length}개</b></div>
@@ -1071,20 +1072,24 @@ function renderWheelBody(w, body) {
   const canRemoveWinner = Boolean(w.data.winner && items.length > 1);
 
   body.innerHTML = `
-    <div style="width:100%; height:100%; display:flex; flex-direction:column; background:#FFFFFF;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px 2px; gap:6px;">
-        <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-          <span style="font-size:0.8em; font-weight:700; color:#475569; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${w.data.winner ? `당첨: <b style="color:#0F172A;">${escapeTkHtml(w.data.winner)}</b>` : `${items.length}개 항목`}</span>
-          ${canRemoveWinner ? `<button class="tk-mini-btn danger" style="padding:2px 8px; font-size:0.72em;" onclick="removeWheelWinner('${w.id}')">제거</button>` : ''}
+    <div style="width:100%; height:100%; display:flex; flex-direction:column; background:var(--tk-surface);">
+      <div class="tk-toolbar">
+        <div class="tk-toolbar-group" style="flex:1;">
+          <span class="tk-toolbar-meta" style="overflow:hidden; text-overflow:ellipsis;">${w.data.winner ? `당첨 <b style="color:var(--tk-text);">${escapeTkHtml(w.data.winner)}</b>` : `${items.length}개 항목`}</span>
+          ${canRemoveWinner ? `<button class="tk-mini-btn danger" style="padding:3px 8px; font-size:0.72em;" onclick="removeWheelWinner('${w.id}')">제거</button>` : ''}
         </div>
-        <div style="display:flex; gap:5px; flex-shrink:0;">
+        <div class="tk-toolbar-group" style="flex-shrink:0;">
           <button class="tk-mini-btn" onclick="loadStudentsToWheel('${w.id}')">명단</button>
           <button class="tk-mini-btn ${w.data.showEdit ? 'primary' : ''}" onclick="toggleWheelEdit('${w.id}')">항목편집</button>
         </div>
       </div>
       <div class="tk-wheel-stage">
         <div id="whl_live_${w.id}" class="tk-wheel-live" style="background:${curColor};">${escapeTkHtml(curLabel)}</div>
-        <div class="tk-wheel-pointer">▼</div>
+        <div class="tk-wheel-pointer" aria-hidden="true">
+          <svg width="22" height="18" viewBox="0 0 22 18" fill="none">
+            <path d="M11 17L2.2 2.4C1.7 1.6 2.3 0.6 3.2 0.6H18.8C19.7 0.6 20.3 1.6 19.8 2.4L11 17Z" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5"/>
+          </svg>
+        </div>
         <canvas id="whl_cv_${w.id}" class="tk-wheel-canvas" width="${size}" height="${size}" style="transform:rotate(${angle}deg);"></canvas>
       </div>
       <div class="tk-action-bar">
@@ -1442,18 +1447,16 @@ function renderSeatBody(w, body) {
   const showSeatSet = Boolean(d.showSettings);
   body.innerHTML = `
     <div class="tk-seat-wrap">
-      <div class="tk-seat-toolbar">
-        <div class="tk-seat-toolbar-row">
-          <span style="font-size:0.8em; font-weight:700; color:#475569;">
-            ${dim.mode === 'group' ? `${dim.groups}분단` : `${dim.lines}줄`} · 앞뒤 ${dim.rows}줄 (${tkStudents.length}명)
-          </span>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <button class="tk-mini-btn" onclick="undoSeatChange('${w.id}')" ${undoStack.length === 0 || isRevealing ? 'disabled' : ''}>되돌리기(${undoStack.length})</button>
-            <button class="tk-mini-btn primary" onclick="shuffleSeats('${w.id}')" ${isRevealing ? 'disabled' : ''}>${isRevealing ? '공개 중...' : '자리 섞기'}</button>
-            <button class="tk-mini-btn ${showSeatSet ? 'primary' : ''}" onclick="toggleSeatSettings('${w.id}')" ${isRevealing ? 'disabled' : ''}>추가설정</button>
-          </div>
+      <div class="tk-toolbar">
+        <span class="tk-toolbar-meta">
+          ${dim.mode === 'group' ? `${dim.groups}분단` : `${dim.lines}줄`} · 앞뒤 ${dim.rows}줄 (${tkStudents.length}명)
+        </span>
+        <div class="tk-toolbar-group">
+          <button class="tk-mini-btn" onclick="undoSeatChange('${w.id}')" ${undoStack.length === 0 || isRevealing ? 'disabled' : ''}>되돌리기(${undoStack.length})</button>
+          <button class="tk-mini-btn primary" onclick="shuffleSeats('${w.id}')" ${isRevealing ? 'disabled' : ''}>${isRevealing ? '공개 중...' : '자리 섞기'}</button>
+          <button class="tk-mini-btn ${showSeatSet ? 'primary' : ''}" onclick="toggleSeatSettings('${w.id}')" ${isRevealing ? 'disabled' : ''}>추가설정</button>
         </div>
-        </div>
+      </div>
       ${unplacedCount > 0 ? `<div style="background:#FEE2E2; color:#B91C1C; font-size:0.78em; font-weight:bold; padding:4px 10px; text-align:center;">좌석 수가 부족해 ${unplacedCount}명이 배치되지 않았습니다. 분단/줄 수를 늘려주세요.</div>` : ''}
       <div class="tk-seat-board">
         <div class="tk-seat-front">칠판 / 교탁 (앞)</div>
@@ -1529,8 +1532,8 @@ function renderSeatBody(w, body) {
             <span id="seat_sync_msg_${w.id}" style="font-size:0.75em; color:#2563EB; font-weight:700;">${escapeTkHtml(w._syncMsg || '')}</span>
           </div>
           <div style="display:flex; gap:6px;">
-            <button class="tk-mini-btn warn" style="flex:1;" onclick="uploadSeatSlotsToFirebase('${w.id}')">업로드</button>
-            <button class="tk-mini-btn" style="flex:1; background:#DBEAFE; color:#1D4ED8; border-color:#93C5FD;" onclick="downloadSeatSlotsFromFirebase('${w.id}')">다운로드</button>
+            <button class="tk-mini-btn primary" style="flex:1;" onclick="uploadSeatSlotsToFirebase('${w.id}')">업로드</button>
+            <button class="tk-mini-btn" style="flex:1;" onclick="downloadSeatSlotsFromFirebase('${w.id}')">다운로드</button>
           </div>
         </div>
       `
@@ -2045,8 +2048,8 @@ function renderPlazaWidgetBody(w, body) {
   const todayStr = getTkKstDateString();
   body.innerHTML = `
     <div style="width:100%; height:100%; display:flex; flex-direction:column;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-bottom:1px solid #E2E8F0; background:#FFFFFF; flex-shrink:0;">
-        <span id="tk_plaza_stat_${w.id}" style="font-size:0.8em; font-weight:bold; color:#334155;">출석 현황 불러오는 중... (${todayStr})</span>
+      <div class="tk-toolbar">
+        <span id="tk_plaza_stat_${w.id}" class="tk-toolbar-meta">출석 현황 불러오는 중... (${todayStr})</span>
         <button class="tk-mini-btn primary" onclick="syncToolkitPlaza('${w.id}')">새로고침</button>
       </div>
       <div id="tk_plaza_stage_${w.id}" class="tk-plaza-stage">
