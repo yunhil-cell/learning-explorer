@@ -5,13 +5,14 @@ const FIREBASE_CONFIG_URL = FIREBASE_BASE_URL + '/system/config.json';
 let tkStudents = [];
 let tkSkins = [];
 
+// 채도를 낮춘 교실 전자칠판 눈 피로 저감형 스튜디오 배경 팔레트 (기존 키 100% 유지)
 const TOOLKIT_THEMES = {
-  slate:    { name: '모던 슬레이트', bg: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)', text: '#F8FAFC' },
-  indigo:   { name: '인디고 밤하늘', bg: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 50%, #0F172A 100%)', text: '#F8FAFC' },
-  chalk:    { name: '칠판 그린', bg: 'linear-gradient(135deg, #14532D 0%, #064E3B 100%)', text: '#F8FAFC' },
-  lavender: { name: '소프트 라벤더', bg: 'linear-gradient(135deg, #F3F0FF 0%, #E5DEFF 100%)', text: '#1E293B' },
-  cream:    { name: '빈티지 크림', bg: 'linear-gradient(135deg, #FAF8F5 0%, #E8E3DA 100%)', text: '#1E293B' },
-  sky:      { name: '스카이 블루', bg: 'linear-gradient(135deg, #EEF6FB 0%, #DCECF7 100%)', text: '#1E293B' }
+  slate:    { name: '모던 슬레이트', bg: 'radial-gradient(circle at 18% 12%, #1E293B 0%, #0F172A 60%, #090E1A 100%)', text: '#F8FAFC' },
+  indigo:   { name: '미드나잇 네이비', bg: 'radial-gradient(circle at 20% 15%, #1E2547 0%, #11162B 65%, #0A0D1A 100%)', text: '#F8FAFC' },
+  chalk:    { name: '칠판 그린', bg: 'radial-gradient(circle at 20% 15%, #1A4032 0%, #102B22 65%, #0A1D17 100%)', text: '#F8FAFC' },
+  lavender: { name: '소프트 스톤', bg: 'linear-gradient(160deg, #F5F4F8 0%, #E8E6F0 100%)', text: '#1E293B' },
+  cream:    { name: '웜 페이퍼', bg: 'linear-gradient(160deg, #F9F7F2 0%, #ECE7DD 100%)', text: '#1E293B' },
+  sky:      { name: '클리어 스카이', bg: 'linear-gradient(160deg, #F1F6FA 0%, #E2ECF5 100%)', text: '#1E293B' }
 };
 
 const DEFAULT_FAVORITES = ['clock', 'timer', 'memo', 'pick', 'seat'];
@@ -623,8 +624,10 @@ function renderAllWidgets() {
   desktop.innerHTML = '';
 
   toolkitState.widgets.forEach(w => {
+    // 다크 캔버스 기반 위젯(시계·핀볼)은 창 헤더까지 다크 프레임으로 일체화
+    const isDarkWin = w.type === 'clock' || w.type === 'race';
     const win = document.createElement('div');
-    win.className = 'tk-window' + (w.maximized ? ' maximized' : '');
+    win.className = 'tk-window' + (w.maximized ? ' maximized' : '') + (isDarkWin ? ' is-dark' : '');
     win.id = 'win_' + w.id;
 
     if (w.maximized) {

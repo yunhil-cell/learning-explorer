@@ -26,19 +26,83 @@
       box-sizing: border-box;
       font-family: 'NanumSquareNeo', sans-serif;
     }
+    :root {
+      --tk-font-scale: 1;
+      /* Surface & Chrome */
+      --tk-surface: #FFFFFF;
+      --tk-surface-sub: #F8FAFC;
+      --tk-surface-muted: #F1F5F9;
+      --tk-dark-bg: #0F172A;
+      --tk-dark-header: #131C31;
+      /* Text */
+      --tk-text: #0F172A;
+      --tk-text-sub: #475569;
+      --tk-text-muted: #64748B;
+      /* Border */
+      --tk-border: rgba(15, 23, 42, 0.09);
+      --tk-border-strong: rgba(15, 23, 42, 0.16);
+      --tk-border-dark: rgba(255, 255, 255, 0.09);
+      /* Accent & Semantic */
+      --tk-accent: #2563EB;
+      --tk-accent-hover: #1D4ED8;
+      --tk-accent-soft: #EFF6FF;
+      --tk-danger: #DC2626;
+      --tk-danger-soft: #FEF2F2;
+      --tk-warn: #D97706;
+      --tk-warn-soft: #FFFBEB;
+      --tk-success: #059669;
+      /* Radius & Motion */
+      --tk-radius-win: 16px;
+      --tk-radius-md: 10px;
+      --tk-radius-sm: 8px;
+      --tk-ease: cubic-bezier(0.2, 0, 0, 1);
+    }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: linear-gradient(135deg, #1E1B4B 0%, #312E81 45%, #0F172A 100%);
-      color: #1E293B;
+      background: radial-gradient(circle at 18% 12%, #1E293B 0%, #0F172A 58%, #090E1A 100%);
+      color: var(--tk-text);
       user-select: none;
+      -webkit-font-smoothing: antialiased;
     }
 
-    :root {
-      --tk-font-scale: 1;
+    /* 위젯 공용 상단 툴바 (2·3차 개편에서 전 위젯 통일 적용) */
+    .tk-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 42px;
+      padding: 6px 12px;
+      gap: 8px;
+      background: var(--tk-surface);
+      border-bottom: 1px solid var(--tk-border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .tk-toolbar.dark {
+      background: var(--tk-dark-header);
+      border-bottom-color: var(--tk-border-dark);
+      color: #E2E8F0;
+    }
+    .tk-toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .tk-toolbar-meta {
+      font-size: 0.78em;
+      font-weight: 700;
+      color: var(--tk-text-sub);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .tk-toolbar.dark .tk-toolbar-meta {
+      color: #94A3B8;
     }
 
     /* 커스텀 배경 이미지 & 어둡기 오버레이 */
@@ -188,16 +252,16 @@
 
     /* 글래스모피즘 독 본체 */
     .tk-dock {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.65);
       border-radius: 18px;
-      padding: 8px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.06);
+      padding: 6px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.08);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
     .tk-dock-wrap[data-pos="bottom"] .tk-dock {
       flex-direction: row;
@@ -267,17 +331,18 @@
       grid-auto-flow: column;
     }
 
-    /* 모던 도구 타일 버튼 */
+    /* 보더리스 모던 도구 타일 버튼 */
     .tk-tool-btn {
       position: relative;
-      width: 58px;
-      height: 54px;
-      border: 1px solid rgba(203, 213, 225, 0.7);
+      width: 56px;
+      height: 52px;
+      border: 1px solid transparent;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.85);
+      background: transparent;
       color: #334155;
       font-weight: 700;
       font-size: 11px;
+      letter-spacing: -0.02em;
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -285,60 +350,66 @@
       justify-content: center;
       gap: 4px;
       flex-shrink: 0;
-      transition: transform 0.15s, background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+      transition: transform 150ms var(--tk-ease), background 150ms var(--tk-ease), color 150ms var(--tk-ease);
       padding: 4px;
     }
     .tk-dock-wrap[data-pos="left"][data-expanded="true"][data-rows="1"] .tk-tool-btn,
     .tk-dock-wrap[data-pos="right"][data-expanded="true"][data-rows="1"] .tk-tool-btn {
-      width: 50px;
+      width: 48px;
       height: 44px;
       font-size: 10px;
       gap: 2px;
     }
     .tk-tool-btn:hover {
-      background: #FFFFFF;
-      border-color: #2563EB;
-      color: #2563EB;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.14);
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--tk-text);
+      transform: translateY(-1px);
     }
     .tk-tool-btn.active {
-      border-color: #2563EB;
-      background: #EFF6FF;
-      color: #1D4ED8;
-      box-shadow: inset 0 -2px 0 #2563EB;
+      background: var(--tk-accent-soft);
+      color: var(--tk-accent);
+    }
+    /* 열린 위젯 상태 인디케이터 점 */
+    .tk-tool-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--tk-accent);
     }
     .tk-tool-btn.util {
-      background: rgba(241, 245, 249, 0.9);
-      color: #475569;
+      color: var(--tk-text-sub);
     }
     .tk-tool-btn.util.on {
-      background: #1E293B;
-      border-color: #1E293B;
+      background: var(--tk-text);
       color: #FFFFFF;
     }
     .tk-tool-btn .tk-plus {
       position: absolute;
-      top: 3px;
-      right: 4px;
-      width: 15px;
-      height: 15px;
+      top: 4px;
+      right: 5px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      background: #2563EB;
+      background: var(--tk-accent);
       color: #FFFFFF;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
-      line-height: 15px;
+      line-height: 14px;
       text-align: center;
     }
 
     /* 모던 위젯 창 프레임 */
     .tk-window {
       position: absolute;
-      background: #FFFFFF;
-      border: 1px solid rgba(148, 163, 184, 0.45);
-      border-radius: 14px;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24), 0 2px 8px rgba(15, 23, 42, 0.08);
+      background: var(--tk-surface);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: var(--tk-radius-win);
+      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.24), 0 4px 12px rgba(15, 23, 42, 0.08);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -348,65 +419,96 @@
     .tk-window.maximized {
       border-radius: 0;
       border: none;
+      box-shadow: none;
     }
     .tk-win-header {
-      background: #F8FAFC;
-      border-bottom: 1px solid #E2E8F0;
-      padding: 8px 10px 8px 14px;
+      background: var(--tk-surface-sub);
+      border-bottom: 1px solid var(--tk-border);
+      padding: 7px 10px 7px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       cursor: move;
-      font-size: 0.82em;
+      font-size: 0.78em;
       font-weight: 700;
-      color: #1E293B;
+      letter-spacing: -0.01em;
+      color: var(--tk-text);
       flex-shrink: 0;
       gap: 8px;
+    }
+    /* 다크 콘텐츠 위젯(시계·핀볼) 전용 일체형 다크 프레임 */
+    .tk-window.is-dark {
+      background: var(--tk-dark-bg);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .tk-window.is-dark .tk-win-header {
+      background: var(--tk-dark-header);
+      border-bottom-color: var(--tk-border-dark);
+      color: #E2E8F0;
+    }
+    .tk-window.is-dark .tk-win-icon-btn {
+      color: #94A3B8;
+    }
+    .tk-window.is-dark .tk-win-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+    }
+    .tk-window.is-dark .tk-win-icon-btn.active {
+      background: rgba(37, 99, 235, 0.28);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #93C5FD;
+    }
+    .tk-window.is-dark .tk-win-icon-btn.close:hover {
+      background: rgba(239, 68, 68, 0.24);
+      color: #FCA5A5;
     }
     .tk-win-actions {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
     .tk-win-icon-btn {
       width: 26px;
       height: 26px;
       border: 1px solid transparent;
       background: transparent;
-      color: #64748B;
+      color: var(--tk-text-muted);
       border-radius: 7px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 0;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      transition: background 150ms var(--tk-ease), color 150ms var(--tk-ease);
     }
     .tk-win-icon-btn:hover {
-      background: #E2E8F0;
-      color: #0F172A;
+      background: rgba(15, 23, 42, 0.07);
+      color: var(--tk-text);
     }
     .tk-win-icon-btn.active {
-      background: #DBEAFE;
-      border-color: #93C5FD;
-      color: #1D4ED8;
+      background: var(--tk-accent-soft);
+      border-color: rgba(37, 99, 235, 0.25);
+      color: var(--tk-accent);
     }
     .tk-win-icon-btn.close:hover {
-      background: #FEE2E2;
-      color: #DC2626;
+      background: var(--tk-danger-soft);
+      color: var(--tk-danger);
     }
     .tk-win-close {
       border: none;
       background: transparent;
-      color: #64748B;
+      color: var(--tk-text-muted);
       font-size: 1.2em;
-      font-weight: bold;
+      font-weight: 700;
       cursor: pointer;
-      padding: 0 4px;
+      padding: 2px 6px;
+      border-radius: 6px;
       line-height: 1;
+      transition: background 150ms var(--tk-ease), color 150ms var(--tk-ease);
     }
     .tk-win-close:hover {
-      color: #EF4444;
+      background: var(--tk-danger-soft);
+      color: var(--tk-danger);
     }
     .tk-win-body {
       flex: 1;
@@ -419,30 +521,37 @@
       user-select: text;
     }
 
-    /* 명시적인 창 크기 조절 핸들 */
+    /* 모서리 밀착형 미니멀 리사이즈 그립 (콘텐츠 가림 최소화) */
     .tk-resize-handle {
       position: absolute;
-      right: 5px;
-      bottom: 5px;
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      background: rgba(241, 245, 249, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.65);
-      color: #475569;
+      right: 2px;
+      bottom: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px 6px 12px 6px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid transparent;
+      color: #64748B;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: nwse-resize;
       z-index: 30;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
-      transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+      opacity: 0.45;
+      transition: opacity 150ms var(--tk-ease), background 150ms var(--tk-ease), color 150ms var(--tk-ease);
+    }
+    .tk-window:hover .tk-resize-handle,
+    .tk-ext-panel:hover .tk-resize-handle {
+      opacity: 0.78;
     }
     .tk-resize-handle:hover {
-      background: #2563EB;
-      border-color: #2563EB;
+      opacity: 1 !important;
+      background: var(--tk-accent);
       color: #FFFFFF;
-      transform: scale(1.06);
+    }
+    .tk-window.is-dark .tk-resize-handle {
+      background: rgba(255, 255, 255, 0.08);
+      color: #94A3B8;
     }
 
     /* 위젯 공용 소형 설정/보조 버튼 */
@@ -551,9 +660,9 @@
       gap: 6px;
       flex-shrink: 0;
     }
-    /* 공용 하단 Pill 액션바 (우측 하단 크기조절 핸들과 비겹침) */
+    /* 공용 하단 Pill 액션바 */
     .tk-action-bar {
-      padding: 8px 38px 10px 38px;
+      padding: 8px 28px 10px 28px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -562,20 +671,20 @@
       background: transparent;
     }
     .tk-pill-btn {
-      border: none;
+      border: 1px solid transparent;
       border-radius: 999px;
       padding: 8px 22px;
       font-size: 0.82em;
       font-weight: 700;
       cursor: pointer;
-      background: #0F172A;
+      background: var(--tk-accent);
       color: #FFFFFF;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
-      transition: transform 0.15s, background 0.15s, opacity 0.15s;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+      transition: transform 150ms var(--tk-ease), background 150ms var(--tk-ease), opacity 150ms var(--tk-ease);
       white-space: nowrap;
     }
     .tk-pill-btn:hover:not(:disabled) {
-      background: #1E293B;
+      background: var(--tk-accent-hover);
       transform: translateY(-1px);
     }
     .tk-pill-btn:disabled {
@@ -584,23 +693,27 @@
       box-shadow: none;
     }
     .tk-pill-btn.accent {
-      background: #2563EB;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+      background: var(--tk-accent);
     }
     .tk-pill-btn.accent:hover:not(:disabled) {
-      background: #1D4ED8;
+      background: var(--tk-accent-hover);
     }
     .tk-pill-btn.soft {
-      background: #F1F5F9;
-      color: #334155;
+      background: var(--tk-surface-muted);
+      color: var(--tk-text-sub);
+      border-color: var(--tk-border);
       box-shadow: none;
     }
     .tk-pill-btn.soft:hover:not(:disabled) {
       background: #E2E8F0;
+      color: var(--tk-text);
     }
     .tk-pill-btn.warn {
-      background: #D97706;
-      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.22);
+      background: var(--tk-warn);
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.22);
+    }
+    .tk-pill-btn.warn:hover:not(:disabled) {
+      background: #B45309;
     }
 
     /* 위젯 우측 외부 플로팅 설정 패널 (공용) */
@@ -609,25 +722,26 @@
       min-width: 240px;
       min-height: 260px;
       background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.45);
-      border-radius: 14px;
-      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.26);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: var(--tk-radius-win);
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.24), 0 2px 8px rgba(15, 23, 42, 0.08);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       z-index: 9400;
     }
     .tk-ext-head {
-      padding: 10px 12px;
-      background: #F8FAFC;
-      border-bottom: 1px solid #E2E8F0;
+      padding: 9px 10px 9px 14px;
+      background: var(--tk-surface-sub);
+      border-bottom: 1px solid var(--tk-border);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.82em;
+      font-size: 0.78em;
       font-weight: 700;
-      color: #0F172A;
+      color: var(--tk-text);
     }
 
     .tk-timer-display {
@@ -685,37 +799,74 @@
       flex-shrink: 0;
     }
     .tk-mini-btn {
-      border: 1px solid #E2E8F0;
-      background: #FFFFFF;
+      border: 1px solid var(--tk-border-strong);
+      background: var(--tk-surface);
       color: #334155;
-      border-radius: 8px;
+      border-radius: var(--tk-radius-sm);
       padding: 5px 10px;
-      font-size: 0.77em;
+      font-size: 0.76em;
       font-weight: 700;
       cursor: pointer;
-      transition: 0.15s;
+      white-space: nowrap;
+      transition: background 150ms var(--tk-ease), border-color 150ms var(--tk-ease), color 150ms var(--tk-ease);
     }
     .tk-mini-btn:hover:not(:disabled) {
-      background: #F1F5F9;
-      border-color: #CBD5E1;
+      background: var(--tk-surface-muted);
+      border-color: rgba(15, 23, 42, 0.24);
+      color: var(--tk-text);
     }
+    /* 단일 브랜드 블루 Primary 통일 */
     .tk-mini-btn.primary {
-      background: #0F172A;
-      border-color: #0F172A;
+      background: var(--tk-accent);
+      border-color: var(--tk-accent);
       color: #FFFFFF;
     }
     .tk-mini-btn.primary:hover:not(:disabled) {
-      background: #1E293B;
+      background: var(--tk-accent-hover);
+      border-color: var(--tk-accent-hover);
+      color: #FFFFFF;
     }
     .tk-mini-btn.danger {
+      background: var(--tk-danger-soft);
+      border-color: rgba(220, 38, 38, 0.22);
+      color: var(--tk-danger);
+    }
+    .tk-mini-btn.danger:hover:not(:disabled) {
       background: #FEE2E2;
-      border-color: #FECACA;
-      color: #DC2626;
+      color: #B91C1C;
     }
     .tk-mini-btn.warn {
-      background: #FEF3C7;
-      border-color: #FDE68A;
+      background: var(--tk-warn-soft);
+      border-color: rgba(217, 119, 6, 0.28);
       color: #B45309;
+    }
+    .tk-mini-btn.warn:hover:not(:disabled) {
+      background: #FEF3C7;
+    }
+    /* 다크 툴바 내부 버튼 대응 */
+    .tk-toolbar.dark .tk-mini-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #E2E8F0;
+    }
+    .tk-toolbar.dark .tk-mini-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+    }
+    .tk-toolbar.dark .tk-mini-btn.primary {
+      background: var(--tk-accent);
+      border-color: var(--tk-accent);
+      color: #FFFFFF;
+    }
+    .tk-toolbar.dark .tk-mini-btn.danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #FCA5A5;
+    }
+    .tk-toolbar.dark .tk-board-select {
+      background: #1E293B;
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #F8FAFC;
     }
 
     /* 3. 포스트잇 메모 */
