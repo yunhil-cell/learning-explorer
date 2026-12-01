@@ -458,9 +458,12 @@ function renderMemoBody(w, body) {
   const fontSize = Number(w.data.fontSize) || 22;
   body.style.background = bg;
 
-  const dots = colors.map(c =>
-    `<span class="tk-color-dot" style="background:${c};" onclick="changeMemoColor('${w.id}', '${c}')"></span>`
-  ).join('');
+  // 기존 저장 색상(#FEF3C7)도 첫 번째 노란색과 자연스럽게 매칭해 선택 링 표시
+  const activeBg = String(bg).toUpperCase();
+  const dots = colors.map(c => {
+    const isActive = activeBg === c || (c === '#FEF9C3' && activeBg === '#FEF3C7');
+    return `<span class="tk-color-dot ${isActive ? 'active' : ''}" style="background:${c};" onclick="changeMemoColor('${w.id}', '${c}')"></span>`;
+  }).join('');
 
   const sizeList = [12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 42, 48];
   const sizeOpts = sizeList.map(sz =>
@@ -592,17 +595,17 @@ function renderChecklistBody(w, body) {
         ${item.done ? checkSvg : ''}
       </button>
       <span style="flex:1; word-break:keep-all; cursor:pointer;" onclick="toggleCheckItem('${w.id}', ${idx})">${escapeTkHtml(item.text)}</span>
-      <button class="tk-win-icon-btn close" style="width:22px; height:22px;" onclick="removeCheckItem('${w.id}', ${idx})" title="삭제">&times;</button>
+      <button class="tk-win-icon-btn close" style="width:26px; height:26px;" onclick="removeCheckItem('${w.id}', ${idx})" title="삭제">&times;</button>
     </div>
   `).join('');
 
   body.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px 2px; background:#FFFFFF;">
-      <span style="font-size:0.76em; font-weight:700; color:#64748B;">완료 ${doneCount} / ${items.length}</span>
+    <div class="tk-toolbar">
+      <span class="tk-toolbar-meta">완료 <b style="color:var(--tk-text);">${doneCount} / ${items.length}</b></span>
     </div>
     <div class="tk-check-list">${rows || '<div style="color:#94A3B8; text-align:center; padding-top:24px; font-size:0.85em;">아래에 할 일을 추가해 보세요.</div>'}</div>
-    <div style="display:flex; gap:6px; padding:8px 36px 8px 10px; background:#FFFFFF; border-top:1px solid #F1F5F9; flex-shrink:0;">
-      <input id="chk_in_${w.id}" type="text" placeholder="+ 할 일 입력 후 엔터"
+    <div class="tk-check-footer">
+      <input id="chk_in_${w.id}" type="text" placeholder="할 일 입력 후 엔터"
         style="flex:1; min-width:0; padding:6px 10px; font-size:0.82em;">
       <button class="tk-mini-btn primary" onclick="addCheckItem('${w.id}')">추가</button>
     </div>
@@ -741,15 +744,14 @@ function renderDiceBody(w, body) {
   }
 
   body.innerHTML = `
-    <div class="tk-dice-wrap" style="background:#FFFFFF; padding:8px 12px 0; min-height:0;">
-      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:6px; flex-shrink:0;">
-        <select onchange="setDiceCount('${w.id}', Number(this.value))"
-          style="padding:4px 8px; font-weight:700; font-size:0.82em;">
+    <div class="tk-dice-wrap">
+      <div class="tk-toolbar">
+        <select class="tk-board-select" onchange="setDiceCount('${w.id}', Number(this.value))">
           ${opts}
         </select>
-        <span style="font-size:0.82em; font-weight:700; color:#475569; background:#F1F5F9; padding:3px 10px; border-radius:999px;">합계 <b id="dsum_${w.id}" style="color:#0F172A;">${totalSum}</b></span>
+        <span class="tk-toolbar-meta" style="background:var(--tk-surface-muted); padding:3px 10px; border-radius:999px;">합계 <b id="dsum_${w.id}" style="color:var(--tk-text);">${totalSum}</b></span>
       </div>
-      <div id="dice_grid_${w.id}" class="tk-dice-grid" style="flex:1; min-height:0; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; flex-wrap:nowrap; overflow:hidden; cursor:pointer;" onclick="rollDice('${w.id}')" title="클릭하여 굴리기"></div>
+      <div id="dice_grid_${w.id}" class="tk-dice-grid" style="flex:1; min-height:0; padding:8px 12px; display:flex; flex-direction:column; align-items:center; justify-content:center; flex-wrap:nowrap; overflow:hidden; cursor:pointer;" onclick="rollDice('${w.id}')" title="클릭하여 굴리기"></div>
       <div class="tk-action-bar">
         <button class="tk-pill-btn" onclick="rollDice('${w.id}')">던지기</button>
       </div>
@@ -895,14 +897,16 @@ function renderQrBody(w, body) {
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
 
   body.innerHTML = `
-    <div style="width:100%; height:100%; padding:14px 12px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px; background:#FFFFFF; position:relative;">
-      <div style="width:100%; text-align:center; padding:0 32px;">
-        <span style="font-size:0.9em; font-weight:700; color:#0F172A;">${escapeTkHtml(label || 'QR 코드')}</span>
+    <div style="width:100%; height:100%; display:flex; flex-direction:column; background:var(--tk-surface-sub);">
+      <div class="tk-toolbar">
+        <span class="tk-toolbar-meta" style="color:var(--tk-text); overflow:hidden; text-overflow:ellipsis;">${escapeTkHtml(label || 'QR 코드')}</span>
+        <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleQrSettings('${w.id}')" title="QR 주소 설정">
+          ${gearIcon}
+        </button>
       </div>
-      <button class="tk-gear-btn ${w.data.showSettings ? 'active' : ''}" style="position:absolute; top:10px; right:10px;" onclick="toggleQrSettings('${w.id}')" title="QR 주소 설정">
-        ${gearIcon}
-      </button>
-      <div id="qr_box_${w.id}" style="flex:1; display:flex; align-items:center; justify-content:center; padding:4px;"></div>
+      <div style="flex:1; display:flex; align-items:center; justify-content:center; padding:12px; min-height:0;">
+        <div id="qr_box_${w.id}" class="tk-qr-frame"></div>
+      </div>
     </div>
   `;
 
