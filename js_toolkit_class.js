@@ -79,23 +79,25 @@ function renderPickBody(w, body) {
         </div>
         ${filterPanelHtml}
         <div class="tk-pick-home">
-          <div class="tk-pick-home-title">
-            <strong>뽑기 방식을 선택하세요</strong>
-            <span>결석생을 제외한 ${activeList.length}명의 학생이 참여합니다</span>
-          </div>
-          <div class="tk-pick-home-grid">
-            <button class="tk-pick-mode-card" onclick="enterPickMode('${w.id}', 'random')">
-              <div class="tk-pick-mode-icon">${randIcon}</div>
-              <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">랜덤 뽑기</div>
-              <div class="tk-pick-mode-desc" style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">카드를 순회하며 한 명씩<br>무작위로 뽑습니다</div>
-              <span class="tk-pick-mode-cta">시작하기</span>
-            </button>
-            <button class="tk-pick-mode-card emerald" onclick="enterPickMode('${w.id}', 'capsule')">
-              <div class="tk-pick-mode-icon">${capIcon}</div>
-              <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">캡슐 뽑기</div>
-              <div class="tk-pick-mode-desc" style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">캡슐로 가려 섞은 뒤<br>직접 눌러서 엽니다</div>
-              <span class="tk-pick-mode-cta">시작하기</span>
-            </button>
+          <div class="tk-pick-home-inner">
+            <div class="tk-pick-home-title">
+              <strong>뽑기 방식을 선택하세요</strong>
+              <span>결석생을 제외한 ${activeList.length}명의 학생이 참여합니다</span>
+            </div>
+            <div class="tk-pick-home-grid">
+              <button class="tk-pick-mode-card" onclick="enterPickMode('${w.id}', 'random')">
+                <div class="tk-pick-mode-icon">${randIcon}</div>
+                <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">랜덤 뽑기</div>
+                <div class="tk-pick-mode-desc" style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">카드를 순회하며 한 명씩<br>무작위로 뽑습니다</div>
+                <span class="tk-pick-mode-cta">시작하기</span>
+              </button>
+              <button class="tk-pick-mode-card emerald" onclick="enterPickMode('${w.id}', 'capsule')">
+                <div class="tk-pick-mode-icon">${capIcon}</div>
+                <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">캡슐 뽑기</div>
+                <div class="tk-pick-mode-desc" style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">캡슐로 가려 섞은 뒤<br>직접 눌러서 엽니다</div>
+                <span class="tk-pick-mode-cta">시작하기</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -597,11 +599,11 @@ function createZigzagPinballWorld(engine, participants) {
   const staticBodies = [];
   const wallOpt = { isStatic: true, restitution: 0.45, friction: 0.005, renderColor: '#475569' };
 
-  // 외벽 및 바닥 (끼임 틈 없도록 겹쳐서 밀봉)
-  staticBodies.push(Bodies.rectangle(6, PINBALL_H / 2, 12, PINBALL_H, wallOpt));
-  staticBodies.push(Bodies.rectangle(PINBALL_W - 6, PINBALL_H / 2, 12, PINBALL_H, wallOpt));
-  staticBodies.push(Bodies.rectangle(PINBALL_W / 2, 6, PINBALL_W, 12, wallOpt));
-  staticBodies.push(Bodies.rectangle(PINBALL_W / 2, PINBALL_H - 12, PINBALL_W, 24, wallOpt));
+  // 외벽 및 바닥 (터널링 방지용 120px 두꺼운 바깥 밀봉 벽, 내부 경계 x=12 / 708 동일 유지)
+  staticBodies.push(Bodies.rectangle(-48, PINBALL_H / 2, 120, PINBALL_H + 240, wallOpt));
+  staticBodies.push(Bodies.rectangle(PINBALL_W + 48, PINBALL_H / 2, 120, PINBALL_H + 240, wallOpt));
+  staticBodies.push(Bodies.rectangle(PINBALL_W / 2, -48, PINBALL_W + 240, 120, wallOpt));
+  staticBodies.push(Bodies.rectangle(PINBALL_W / 2, PINBALL_H + 36, PINBALL_W + 240, 120, wallOpt));
 
   // 상단 대기 호퍼 깔때기 (외벽 x=12, 708과 완전히 밀착) & 게이트
   staticBodies.push(Bodies.rectangle(135, 190, 320, 16, { ...wallOpt, angle: 0.46, renderColor: '#64748B' }));
@@ -947,7 +949,30 @@ function startPinballRace(id) {
 
       Matter.Engine.update(curRt.engine, 1000 / 60);
 
+      // 터널링 원천 차단: 최대 속도 제한 + 외벽 이탈 시 안쪽 강제 보정
+      const maxSpd = 15;
+      const minX = 12 + PINBALL_R;
+      const maxX = PINBALL_W - 12 - PINBALL_R;
       curRt.marbles.forEach(m => {
+        const vx = m.velocity.x;
+        const vy = m.velocity.y;
+        const spd = Math.hypot(vx, vy);
+        if (spd > maxSpd) {
+          const ratio = maxSpd / spd;
+          Matter.Body.setVelocity(m, { x: vx * ratio, y: vy * ratio });
+        }
+        if (m.position.x < minX) {
+          Matter.Body.setPosition(m, { x: minX, y: m.position.y });
+          Matter.Body.setVelocity(m, { x: Math.abs(m.velocity.x) * 0.5, y: m.velocity.y });
+        } else if (m.position.x > maxX) {
+          Matter.Body.setPosition(m, { x: maxX, y: m.position.y });
+          Matter.Body.setVelocity(m, { x: -Math.abs(m.velocity.x) * 0.5, y: m.velocity.y });
+        }
+        if (m.position.y < 12 + PINBALL_R) {
+          Matter.Body.setPosition(m, { x: m.position.x, y: 12 + PINBALL_R });
+          Matter.Body.setVelocity(m, { x: m.velocity.x, y: Math.abs(m.velocity.y) * 0.5 });
+        }
+
         if (!m.finished && m.position.y >= PINBALL_FINISH_Y) {
           m.finished = true;
           curRt.finished.push(m.studentName);
@@ -1444,7 +1469,7 @@ function renderSeatBody(w, body) {
                ondrop="handleSeatDrop(event, '${w.id}', ${idx})"
                onclick="handleSeatClick('${w.id}', ${idx})">
             ${!name && !isRevealing ? `<button class="tk-seat-deact-btn" onclick="event.stopPropagation(); deactivateSeatSlot('${w.id}', ${idx})" title="점선 빈 자리로 변경">&times;</button>` : ''}
-            <button class="tk-seat-pin-dot ${isLocked ? 'locked' : ''}" onclick="event.stopPropagation(); toggleSeatLock('${w.id}', ${idx})" title="고정석 설정/해제">${pinIcon}</button>
+            <button class="tk-seat-pin-dot ${isLocked ? 'locked' : ''}" onclick="event.stopPropagation(); toggleSeatLock('${w.id}', ${idx})" title="고정석 설정/해제">${pinIcon}${isLocked ? '<span>고정</span>' : ''}</button>
             <b>${isHidden ? '?' : (name ? escapeTkHtml(name) : '<span style="color:#94A3B8; font-weight:normal; font-size:0.85em;">빈 책상</span>')}</b>
           </div>
         `;
@@ -1481,7 +1506,7 @@ function renderSeatBody(w, body) {
       ${unplacedCount > 0 ? `<div style="background:#FEE2E2; color:#B91C1C; font-size:0.78em; font-weight:bold; padding:4px 10px; text-align:center;">좌석 수가 부족해 ${unplacedCount}명이 배치되지 않았습니다. 분단/줄 수를 늘려주세요.</div>` : ''}
       <div class="tk-seat-board">
         <div class="tk-seat-front">칠판 / 교탁 (앞)</div>
-        <div class="tk-seat-grid" style="grid-template-columns:${templateCols};">
+        <div class="tk-seat-grid" style="grid-template-columns:${templateCols}; grid-template-rows:repeat(${dim.rows}, minmax(54px, 1fr));">
           ${tkStudents.length ? gridHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}
         </div>
       </div>
