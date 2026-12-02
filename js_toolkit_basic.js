@@ -159,16 +159,16 @@ function renderTimerBody(w, body) {
           <span class="tk-ext-label">경고 알람</span>
           <button class="tk-mini-btn ${warnOn ? 'warn' : ''}" onclick="toggleTimerAlarm('${w.id}', 'warn')">${warnOn ? 'ON' : 'OFF'}</button>
         </div>
-        <div class="tk-ext-row" style="justify-content:space-between;">
-          <span class="tk-ext-unit">
+        <div class="tk-ext-stack">
+          <div class="tk-ext-row">
             <span>종료</span>
             <input class="tk-ext-input num" type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)">
-            <span>초 전</span>
-          </span>
-          <span class="tk-ext-unit">
-            <input class="tk-ext-input num" style="width:48px;" type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)">
+            <span>초 전부터</span>
+          </div>
+          <div class="tk-ext-row">
+            <input class="tk-ext-input num" type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)">
             <span>초간 울림</span>
-          </span>
+          </div>
         </div>
       </div>
       <div class="tk-ext-sec">
@@ -176,18 +176,21 @@ function renderTimerBody(w, body) {
           <span class="tk-ext-label">종료 알람</span>
           <button class="tk-mini-btn ${endOn ? 'primary' : ''}" onclick="toggleTimerAlarm('${w.id}', 'end')">${endOn ? 'ON' : 'OFF'}</button>
         </div>
-        <div class="tk-ext-row">
-          <span class="tk-ext-unit">
-            <input class="tk-ext-input num" style="width:48px;" type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)">
-            <span>초간</span>
-          </span>
-          <select class="tk-board-select" style="flex:1; min-width:96px; min-height:32px;" onchange="updateTimerSound('${w.id}', this.value)">
-            <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
-            <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
-            <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
-            <option value="cuckoo" ${endSound === 'cuckoo' ? 'selected' : ''}>뻐꾹시계</option>
-          </select>
-          <button class="tk-mini-btn" onclick="previewTimerSound('${w.id}')">듣기</button>
+        <div class="tk-ext-stack">
+          <div class="tk-ext-row">
+            <input class="tk-ext-input num" type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)">
+            <span>초 동안</span>
+          </div>
+          <div class="tk-ext-row">
+            <select class="tk-board-select" style="flex:1; min-width:96px; min-height:32px;" onchange="updateTimerSound('${w.id}', this.value)">
+              <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
+              <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
+              <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
+              <option value="cuckoo" ${endSound === 'cuckoo' ? 'selected' : ''}>뻐꾹시계</option>
+            </select>
+            <span>재생하기</span>
+            <button class="tk-mini-btn" onclick="previewTimerSound('${w.id}')">듣기</button>
+          </div>
         </div>
       </div>
     `;
@@ -195,8 +198,8 @@ function renderTimerBody(w, body) {
       open: Boolean(isTimer && w.data.showSettings),
       title: '타이머 설정',
       onCloseCode: `toggleTimerSettings('${w.id}')`,
-      defaultW: 350,
-      defaultH: 410,
+      defaultW: 340,
+      defaultH: 465,
       html: extHtml
     });
   }
@@ -1361,15 +1364,18 @@ function syncTimetableSettingsPanel(w) {
       `<button class="tk-seg-btn ${editDay === d.key ? 'active' : ''}" onclick="setTimetableEditDay('${w.id}', '${d.key}')">${d.label}</button>`
     ).join('');
 
+    const rowModeCls = showDetail ? '' : 'is-simple';
     let rowsHtml = '';
     for (let i = 0; i < pCount; i++) {
       const p = dObj.periods[i] || { subject: '', detail: '', page: '' };
       rowsHtml += `
-        <div class="tk-tt-edit-row">
-          <span style="font-size:0.78em; font-weight:700; color:#475569;">${i + 1}교시</span>
-          <input id="tt_sub_${w.id}_${i}" type="text" placeholder="과목" value="${escapeTkHtml(p.subject || '')}">
-          <input id="tt_det_${w.id}_${i}" type="text" placeholder="학습 내용 (선택)" value="${escapeTkHtml(p.detail || '')}">
-          <input id="tt_pg_${w.id}_${i}" type="text" placeholder="쪽수" value="${escapeTkHtml(p.page || '')}">
+        <div class="tk-tt-edit-row ${rowModeCls}">
+          <span class="tk-tt-period-cell">${i + 1}교시</span>
+          <input id="tt_sub_${w.id}_${i}" class="is-center" type="text" placeholder="과목 입력" value="${escapeTkHtml(p.subject || '')}">
+          ${showDetail ? `
+            <input id="tt_det_${w.id}_${i}" type="text" placeholder="(선택)" value="${escapeTkHtml(p.detail || '')}">
+            <input id="tt_pg_${w.id}_${i}" class="is-center" type="text" placeholder="(선택)" value="${escapeTkHtml(p.page || '')}">
+          ` : ''}
         </div>
       `;
     }
@@ -1377,15 +1383,21 @@ function syncTimetableSettingsPanel(w) {
     tabContentHtml = `
       <div class="tk-ext-sec">
         <div class="tk-seg-group">${dayBtns}</div>
-        <div style="display:flex; flex-direction:column; gap:5px;">
-          <div class="tk-tt-edit-row is-head">
-            <span>교시</span><span>과목명</span><span>학습 내용</span><span>쪽수</span>
+        <div class="tk-tt-table">
+          <div class="tk-tt-edit-row is-head ${rowModeCls}">
+            <span>교시</span><span>과목명</span>${showDetail ? '<span>학습 내용</span><span>쪽수</span>' : ''}
           </div>
           ${rowsHtml}
         </div>
         <div class="tk-tt-meta-inputs">
-          <input id="tt_evt_${w.id}" type="text" placeholder="행사 (선택)" value="${escapeTkHtml(dObj.event || '')}">
-          <input id="tt_sup_${w.id}" type="text" placeholder="준비물 (선택)" value="${escapeTkHtml(dObj.supplies || '')}">
+          <div class="tk-tt-meta-row">
+            <span>행사</span>
+            <input id="tt_evt_${w.id}" type="text" placeholder="(선택)" value="${escapeTkHtml(dObj.event || '')}">
+          </div>
+          <div class="tk-tt-meta-row">
+            <span>준비물</span>
+            <input id="tt_sup_${w.id}" type="text" placeholder="(선택)" value="${escapeTkHtml(dObj.supplies || '')}">
+          </div>
         </div>
         <div class="tk-ext-btn-row">
           <button class="tk-mini-btn primary" style="flex:2;" onclick="saveTimetableDayEdit('${w.id}', '${editDay}')">저장 적용</button>
@@ -1499,13 +1511,14 @@ function saveTimetableDayEdit(id, dayKey) {
   const pCount = w.data.periodCount || 6;
   const dObj = w.data.days[dayKey];
   for (let i = 0; i < pCount; i++) {
+    const prevP = dObj.periods[i] || { subject: '', detail: '', page: '' };
     const sEl = document.getElementById(`tt_sub_${id}_${i}`);
     const dEl = document.getElementById(`tt_det_${id}_${i}`);
     const pEl = document.getElementById(`tt_pg_${id}_${i}`);
     dObj.periods[i] = {
       subject: sEl ? sEl.value.trim() : '',
-      detail: dEl ? dEl.value.trim() : '',
-      page: pEl ? pEl.value.trim() : ''
+      detail: dEl ? dEl.value.trim() : (prevP.detail || ''),
+      page: pEl ? pEl.value.trim() : (prevP.page || '')
     };
   }
   const evtEl = document.getElementById('tt_evt_' + id);
