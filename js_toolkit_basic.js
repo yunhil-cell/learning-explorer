@@ -138,49 +138,44 @@ function renderTimerBody(w, body) {
 
   if (typeof syncWidgetExternalPanel === 'function') {
     const extHtml = `
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        <div style="font-size:0.8em; font-weight:700; color:#475569;">시간 설정</div>
-        <div class="tk-btn-row" style="align-items:center;">
-          <input id="tm_min_${w.id}" type="number" min="0" max="99" value="${curMin}"
-            style="width:54px; padding:5px; text-align:center; font-weight:700; font-size:0.86em;">
-          <span style="font-size:0.8em; font-weight:700;">분</span>
-          <input id="tm_sec_${w.id}" type="number" min="0" max="59" value="${curSec}"
-            style="width:54px; padding:5px; text-align:center; font-weight:700; font-size:0.86em;">
-          <span style="font-size:0.8em; font-weight:700;">초</span>
+      <div class="tk-ext-sec">
+        <div class="tk-ext-label">시간 설정</div>
+        <div class="tk-ext-row" style="justify-content:center;">
+          <input id="tm_min_${w.id}" class="tk-ext-input num" type="number" min="0" max="99" value="${curMin}">
+          <b>분</b>
+          <input id="tm_sec_${w.id}" class="tk-ext-input num" type="number" min="0" max="59" value="${curSec}">
+          <b>초</b>
           <button class="tk-mini-btn primary" onclick="applyCustomTimer('${w.id}')">적용</button>
         </div>
-        <div class="tk-btn-row">
+        <div class="tk-ext-btn-row">
           <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 60)">1분</button>
           <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 180)">3분</button>
           <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 300)">5분</button>
           <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 600)">10분</button>
         </div>
       </div>
-      <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.8em; font-weight:700; color:#475569;">경고 알람</span>
+      <div class="tk-ext-sec">
+        <div class="tk-ext-sec-head">
+          <span class="tk-ext-label">경고 알람</span>
           <button class="tk-mini-btn ${warnOn ? 'warn' : ''}" onclick="toggleTimerAlarm('${w.id}', 'warn')">${warnOn ? 'ON' : 'OFF'}</button>
         </div>
-        <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
+        <div class="tk-ext-row">
           <span>종료</span>
-          <input type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)"
-            style="width:52px; padding:4px; text-align:center; font-weight:700;">
+          <input class="tk-ext-input num" type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)">
           <span>초 전부터</span>
-          <input type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)"
-            style="width:44px; padding:4px; text-align:center; font-weight:700;">
+          <input class="tk-ext-input num" style="width:46px;" type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)">
           <span>초간</span>
         </div>
       </div>
-      <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.8em; font-weight:700; color:#475569;">종료 알람</span>
+      <div class="tk-ext-sec">
+        <div class="tk-ext-sec-head">
+          <span class="tk-ext-label">종료 알람</span>
           <button class="tk-mini-btn ${endOn ? 'primary' : ''}" onclick="toggleTimerAlarm('${w.id}', 'end')">${endOn ? 'ON' : 'OFF'}</button>
         </div>
-        <div style="display:flex; align-items:center; gap:6px; font-size:0.8em; flex-wrap:wrap;">
-          <input type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)"
-            style="width:46px; padding:4px; text-align:center; font-weight:700;">
+        <div class="tk-ext-row">
+          <input class="tk-ext-input num" style="width:48px;" type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)">
           <span>초간</span>
-          <select class="tk-board-select" style="flex:1;" onchange="updateTimerSound('${w.id}', this.value)">
+          <select class="tk-board-select" style="flex:1; min-height:32px;" onchange="updateTimerSound('${w.id}', this.value)">
             <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
             <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
             <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
@@ -548,13 +543,14 @@ function renderDdayBody(w, body) {
       defaultW: 280,
       defaultH: 260,
       html: `
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <label style="font-size:0.8em; font-weight:700; color:#475569;">일정 제목</label>
-          <input id="dd_lbl_${w.id}" type="text" placeholder="일정 제목"
-            style="width:100%; padding:8px 10px; font-weight:700; font-size:0.86em;">
-          <label style="font-size:0.8em; font-weight:700; color:#475569;">목표 날짜</label>
-          <input id="dd_dt_${w.id}" type="date" style="width:100%; padding:7px 10px; font-size:0.86em;">
-          <button class="tk-mini-btn primary" style="margin-top:6px; padding:8px;" onclick="saveDdaySettings('${w.id}')">적용</button>
+        <div class="tk-ext-sec">
+          <label class="tk-ext-label" for="dd_lbl_${w.id}">일정 제목</label>
+          <input id="dd_lbl_${w.id}" class="tk-ext-input" type="text" placeholder="일정 제목">
+          <label class="tk-ext-label" for="dd_dt_${w.id}">목표 날짜</label>
+          <input id="dd_dt_${w.id}" class="tk-ext-input" type="date">
+          <div class="tk-ext-btn-row" style="margin-top:4px;">
+            <button class="tk-mini-btn primary" onclick="saveDdaySettings('${w.id}')">적용</button>
+          </div>
         </div>
       `,
       onMount: () => {
@@ -943,14 +939,14 @@ function renderQrBody(w, body) {
       defaultW: 300,
       defaultH: 260,
       html: `
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <label style="font-size:0.8em; font-weight:700; color:#475569;">안내 제목</label>
-          <input id="qr_lbl_${w.id}" type="text" placeholder="안내 제목 (예: 설문 참여)"
-            style="width:100%; padding:7px 10px; font-size:0.85em; font-weight:700;">
-          <label style="font-size:0.8em; font-weight:700; color:#475569;">공유할 URL</label>
-          <input id="qr_in_${w.id}" type="text" placeholder="https://..."
-            style="width:100%; padding:7px 10px; font-size:0.82em;">
-          <button class="tk-mini-btn primary" style="margin-top:6px; padding:8px;" onclick="updateQrUrl('${w.id}')">생성</button>
+        <div class="tk-ext-sec">
+          <label class="tk-ext-label" for="qr_lbl_${w.id}">안내 제목</label>
+          <input id="qr_lbl_${w.id}" class="tk-ext-input" type="text" placeholder="안내 제목 (예: 설문 참여)">
+          <label class="tk-ext-label" for="qr_in_${w.id}">공유할 URL</label>
+          <input id="qr_in_${w.id}" class="tk-ext-input" type="text" placeholder="https://...">
+          <div class="tk-ext-btn-row" style="margin-top:4px;">
+            <button class="tk-mini-btn primary" onclick="updateQrUrl('${w.id}')">생성</button>
+          </div>
         </div>
       `,
       onMount: () => {
@@ -1373,48 +1369,52 @@ function syncTimetableSettingsPanel(w) {
     }
 
     tabContentHtml = `
-      <div class="tk-seg-group">${dayBtns}</div>
-      <div style="display:flex; flex-direction:column; gap:5px;">
-        <div class="tk-tt-edit-row" style="font-size:0.72em; color:#64748B; font-weight:700;">
-          <span>교시</span><span>과목명</span><span>학습 내용</span><span>쪽수</span>
+      <div class="tk-ext-sec">
+        <div class="tk-seg-group">${dayBtns}</div>
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <div class="tk-tt-edit-row" style="font-size:0.72em; color:var(--tk-text-muted); font-weight:700;">
+            <span>교시</span><span>과목명</span><span>학습 내용</span><span>쪽수</span>
+          </div>
+          ${rowsHtml}
         </div>
-        ${rowsHtml}
-      </div>
-      <div class="tk-tt-meta-inputs">
-        <input id="tt_evt_${w.id}" type="text" placeholder="행사 (선택)" value="${escapeTkHtml(dObj.event || '')}">
-        <input id="tt_sup_${w.id}" type="text" placeholder="준비물 (선택)" value="${escapeTkHtml(dObj.supplies || '')}">
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button class="tk-mini-btn primary" style="flex:2; padding:7px;" onclick="saveTimetableDayEdit('${w.id}', '${editDay}')">저장 적용</button>
-        <button class="tk-mini-btn danger" style="flex:1; padding:7px;" onclick="clearTimetableDay('${w.id}', '${editDay}')">요일 비우기</button>
-      </div>
-      <div style="border-top:1px solid #E2E8F0; padding-top:8px; display:flex; flex-direction:column; gap:6px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.78em; font-weight:700; color:#475569;">서버 백업 동기화</span>
-          <span style="font-size:0.74em; color:#2563EB; font-weight:700;">${escapeTkHtml(w._ttMsg || '')}</span>
+        <div class="tk-tt-meta-inputs">
+          <input id="tt_evt_${w.id}" type="text" placeholder="행사 (선택)" value="${escapeTkHtml(dObj.event || '')}">
+          <input id="tt_sup_${w.id}" type="text" placeholder="준비물 (선택)" value="${escapeTkHtml(dObj.supplies || '')}">
         </div>
-        <div style="display:flex; gap:6px;">
-          <button class="tk-mini-btn primary" style="flex:1;" onclick="uploadTimetableToFirebase('${w.id}')">업로드</button>
-          <button class="tk-mini-btn" style="flex:1;" onclick="downloadTimetableFromFirebase('${w.id}')">다운로드</button>
+        <div class="tk-ext-btn-row">
+          <button class="tk-mini-btn primary" style="flex:2;" onclick="saveTimetableDayEdit('${w.id}', '${editDay}')">저장 적용</button>
+          <button class="tk-mini-btn danger" onclick="clearTimetableDay('${w.id}', '${editDay}')">요일 비우기</button>
+        </div>
+      </div>
+      <div class="tk-ext-sec">
+        <div class="tk-ext-sec-head">
+          <span class="tk-ext-label">서버 백업 동기화</span>
+          <span class="tk-ext-msg">${escapeTkHtml(w._ttMsg || '')}</span>
+        </div>
+        <div class="tk-ext-btn-row">
+          <button class="tk-mini-btn primary" onclick="uploadTimetableToFirebase('${w.id}')">업로드</button>
+          <button class="tk-mini-btn" onclick="downloadTimetableFromFirebase('${w.id}')">다운로드</button>
         </div>
       </div>
     `;
   } else if (tab === 'import') {
     tabContentHtml = `
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        <div style="font-size:0.8em; font-weight:700; color:#334155;">1. 한글 파일(.hwpx) 직접 업로드</div>
+      <div class="tk-ext-sec">
+        <div class="tk-ext-label">1. 한글 파일(.hwpx) 직접 업로드</div>
         <input id="tt_hwpx_in_${w.id}" type="file" accept=".hwpx" style="display:none;" onchange="handleTimetableHwpxUpload('${w.id}', this)">
-        <button class="tk-mini-btn primary" style="padding:9px;" onclick="document.getElementById('tt_hwpx_in_${w.id}').click()">주간학습안내 (.hwpx) 파일 선택</button>
-        <div style="font-size:0.73em; color:#64748B; line-height:1.45;">
+        <div class="tk-ext-btn-row">
+          <button class="tk-mini-btn primary" onclick="document.getElementById('tt_hwpx_in_${w.id}').click()">주간학습안내 (.hwpx) 파일 선택</button>
+        </div>
+        <div class="tk-ext-help">
           최신 한글 저장 형식(.hwpx)을 브라우저에서 바로 분석해 월~금 시간표·학습내용·행사·준비물을 자동으로 채웁니다.
         </div>
       </div>
-      <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
-        <div style="font-size:0.8em; font-weight:700; color:#334155;">2. 구형 한글(.hwp) · 엑셀 표 붙여넣기</div>
+      <div class="tk-ext-sec">
+        <div class="tk-ext-label">2. 구형 한글(.hwp) · 엑셀 표 붙여넣기</div>
         <div id="tt_paste_${w.id}" class="tk-tt-paste-box" contenteditable="true">
           여기를 클릭한 뒤<br>한글/엑셀에서 복사한 시간표 표를<br>Ctrl + V 로 붙여넣으세요
         </div>
-        <div style="font-size:0.74em; color:#2563EB; font-weight:700; min-height:16px;">${escapeTkHtml(w._ttMsg || '')}</div>
+        <div class="tk-ext-msg">${escapeTkHtml(w._ttMsg || '')}</div>
       </div>
     `;
   } else {
@@ -1436,16 +1436,20 @@ function syncTimetableSettingsPanel(w) {
     }
 
     tabContentHtml = `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-        <span style="font-size:0.8em; font-weight:700; color:#475569;">하루 최대 교시</span>
-        <select class="tk-board-select" onchange="setTimetablePeriodCount('${w.id}', Number(this.value))">${countOpts}</select>
+      <div class="tk-ext-sec">
+        <div class="tk-ext-sec-head">
+          <span class="tk-ext-label">하루 최대 교시</span>
+          <select class="tk-board-select" onchange="setTimetablePeriodCount('${w.id}', Number(this.value))">${countOpts}</select>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px;">${bellRows}</div>
+        <div class="tk-ext-btn-row">
+          <button class="tk-mini-btn" onclick="applyTimetableBellPreset('${w.id}', 'cont')">5·6교시 연속</button>
+          <button class="tk-mini-btn" onclick="applyTimetableBellPreset('${w.id}', 'break10')">10분 휴식</button>
+        </div>
+        <div class="tk-ext-btn-row">
+          <button class="tk-mini-btn primary" onclick="saveTimetableBells('${w.id}')">시정표 저장</button>
+        </div>
       </div>
-      <div style="display:flex; flex-direction:column; gap:5px;">${bellRows}</div>
-      <div style="display:flex; gap:6px;">
-        <button class="tk-mini-btn" style="flex:1;" onclick="applyTimetableBellPreset('${w.id}', 'cont')">5·6교시 연속</button>
-        <button class="tk-mini-btn" style="flex:1;" onclick="applyTimetableBellPreset('${w.id}', 'break10')">10분 휴식</button>
-      </div>
-      <button class="tk-mini-btn primary" style="padding:8px;" onclick="saveTimetableBells('${w.id}')">시정표 저장</button>
     `;
   }
 

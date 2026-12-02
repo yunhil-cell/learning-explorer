@@ -654,6 +654,23 @@ function getEffectiveZ(w) {
   return Math.min(8400, Number(w.z) || 10);
 }
 
+function syncActiveWindowState() {
+  let topId = null;
+  let maxZ = -1;
+  toolkitState.widgets.forEach(w => {
+    if (w.maximized) return;
+    const z = getEffectiveZ(w);
+    if (z >= maxZ) {
+      maxZ = z;
+      topId = w.id;
+    }
+  });
+  toolkitState.widgets.forEach(w => {
+    const el = document.getElementById('win_' + w.id);
+    if (el) el.classList.toggle('is-active', !w.maximized && w.id === topId);
+  });
+}
+
 function bringToFront(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w) return;
@@ -662,6 +679,7 @@ function bringToFront(id) {
   w.z = toolkitState.topZ;
   const el = document.getElementById('win_' + id);
   if (el) el.style.zIndex = getEffectiveZ(w);
+  syncActiveWindowState();
   saveToolkitState();
 }
 
@@ -743,6 +761,7 @@ function renderAllWidgets() {
   });
 
   syncDockActiveState();
+  syncActiveWindowState();
 }
 
 function attachDragAndResize(win, w) {
@@ -886,7 +905,7 @@ function syncWidgetExternalPanel(w, opts) {
       <span>${escapeTkHtml(opts.title || '설정')}</span>
       <button class="tk-win-close" onclick="${opts.onCloseCode}">&times;</button>
     </div>
-    <div style="flex:1; padding:12px; display:flex; flex-direction:column; gap:10px; min-height:0; overflow-y:auto; padding-bottom:34px;">
+    <div class="tk-ext-body">
       ${opts.html}
     </div>
     <div class="tk-resize-handle" title="설정창 크기 조절">${resizeIcon}</div>

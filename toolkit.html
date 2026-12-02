@@ -486,6 +486,19 @@
       min-height: 150px;
       transition: box-shadow 180ms var(--tk-ease);
     }
+    /* 최상단 활성 창 포커스 강조 (다중 창 구분) */
+    .tk-window.is-active {
+      border-color: rgba(37, 99, 235, 0.34);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14), 0 26px 56px rgba(2, 6, 23, 0.46), 0 6px 16px rgba(2, 6, 23, 0.24);
+    }
+    body[data-theme-tone="light"] .tk-window.is-active {
+      border-color: rgba(37, 99, 235, 0.38);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14), 0 18px 42px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .tk-window.is-dark.is-active {
+      border-color: rgba(96, 165, 250, 0.42);
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.16), 0 26px 56px rgba(2, 6, 23, 0.56);
+    }
     .tk-window.snapping {
       box-shadow: 0 0 0 2px var(--tk-accent), var(--tk-win-shadow);
     }
@@ -643,32 +656,6 @@
       color: #94A3B8;
     }
 
-    /* 위젯 공용 소형 설정/보조 버튼 */
-    .tk-gear-btn {
-      width: 28px;
-      height: 28px;
-      border: 1px solid #E2E8F0;
-      background: #FFFFFF;
-      color: #64748B;
-      border-radius: 8px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      flex-shrink: 0;
-      transition: 0.15s;
-    }
-    .tk-gear-btn:hover {
-      background: #F1F5F9;
-      color: #0F172A;
-    }
-    .tk-gear-btn.active {
-      background: #EFF6FF;
-      border-color: #93C5FD;
-      color: #2563EB;
-    }
-
     /* 1. 디지털 시계 (다크 창 헤더와 일체형 배경) */
     .tk-clock-wrap {
       width: 100%;
@@ -713,7 +700,7 @@
       flex-direction: column;
       justify-content: space-between;
       padding: 10px 12px;
-      background: #FFFFFF;
+      background: var(--tk-surface);
       gap: 8px;
     }
     .tk-timer-top {
@@ -725,7 +712,7 @@
     }
     .tk-timer-tabs {
       display: flex;
-      background: #F1F5F9;
+      background: var(--tk-surface-muted);
       padding: 3px;
       border-radius: 9px;
       gap: 3px;
@@ -735,28 +722,18 @@
       flex: 1;
       border: none;
       background: transparent;
-      color: #64748B;
+      color: var(--tk-text-muted);
       padding: 4px 8px;
       border-radius: 6px;
       font-size: 0.78em;
       font-weight: 700;
       cursor: pointer;
-      transition: 0.15s;
+      transition: background 150ms var(--tk-ease), color 150ms var(--tk-ease);
     }
     .tk-timer-tab.active {
-      background: #FFFFFF;
-      color: #0F172A;
+      background: var(--tk-surface);
+      color: var(--tk-text);
       box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
-    }
-    .tk-timer-drawer {
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
-      border-radius: 10px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex-shrink: 0;
     }
     /* 공용 하단 Pill 액션바 */
     .tk-action-bar {
@@ -840,6 +817,106 @@
       font-size: 0.78em;
       font-weight: 700;
       color: var(--tk-text);
+      flex-shrink: 0;
+    }
+    /* 외부 설정창 공용 폼 레이아웃 & 섹션 카드 */
+    .tk-ext-body {
+      flex: 1;
+      padding: 12px 12px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .tk-ext-sec {
+      background: var(--tk-surface-sub);
+      border: 1px solid var(--tk-border);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tk-ext-sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .tk-ext-label {
+      font-size: 0.78em;
+      font-weight: 700;
+      color: var(--tk-text-sub);
+      letter-spacing: -0.01em;
+    }
+    .tk-ext-help {
+      font-size: 0.74em;
+      color: var(--tk-text-muted);
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    .tk-ext-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.78em;
+      color: var(--tk-text);
+    }
+    .tk-ext-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .tk-ext-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+    .tk-ext-btn-row > .tk-mini-btn {
+      flex: 1;
+      min-height: 32px;
+    }
+    .tk-ext-input {
+      width: 100%;
+      min-height: 32px;
+      padding: 6px 9px;
+      font-size: 0.82em;
+      font-weight: 700;
+      border-radius: var(--tk-radius-sm);
+      border: 1px solid var(--tk-border-strong);
+      background: var(--tk-surface);
+      color: var(--tk-text);
+    }
+    .tk-ext-input.num {
+      width: 54px;
+      padding: 4px 6px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .tk-ext-textarea {
+      flex: 1;
+      width: 100%;
+      min-height: 180px;
+      padding: 10px;
+      border: 1px solid var(--tk-border-strong);
+      border-radius: var(--tk-radius-md);
+      background: var(--tk-surface);
+      color: var(--tk-text);
+      font-size: 0.84em;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+    }
+    .tk-ext-textarea:focus {
+      border-color: var(--tk-accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    .tk-ext-msg {
+      font-size: 0.74em;
+      color: var(--tk-accent);
+      font-weight: 700;
+      min-height: 16px;
     }
 
     .tk-timer-display {
@@ -1277,15 +1354,6 @@
     }
 
     /* 뽑기 / 레이스 / 돌림판 / 자리바꾸기 공통 */
-    .tk-sub-panel {
-      background: #F8FAFC;
-      border-bottom: 1px solid #E2E8F0;
-      padding: 8px 10px;
-      font-size: 0.78em;
-      max-height: 150px;
-      overflow-y: auto;
-      flex-shrink: 0;
-    }
     .tk-chip-grid {
       display: flex;
       flex-wrap: wrap;
@@ -1939,7 +2007,7 @@
       position: relative;
       padding: 8px;
       overflow: hidden;
-      background: #FFFFFF;
+      background: var(--tk-surface);
     }
     .tk-wheel-pointer {
       display: flex;
@@ -1968,26 +2036,6 @@
     .tk-mini-btn:disabled {
       opacity: 0.45;
       cursor: default;
-    }
-    .tk-seat-toolbar {
-      display: flex;
-      flex-direction: column;
-      background: #FFFFFF;
-      border-bottom: 1px solid #E2E8F0;
-      flex-shrink: 0;
-    }
-    .tk-seat-toolbar-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      padding: 7px 10px;
-      gap: 6px;
-    }
-    .tk-seat-toolbar-row.sub {
-      background: #F8FAFC;
-      border-top: 1px solid #E2E8F0;
-      padding: 6px 10px;
     }
     .tk-seat-overlay {
       position: absolute;

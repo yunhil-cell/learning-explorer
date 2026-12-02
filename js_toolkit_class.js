@@ -74,7 +74,7 @@ function renderPickBody(w, body) {
       onCloseCode: `toggleWidgetFilter('${w.id}')`,
       defaultW: 300,
       defaultH: 340,
-      html: `<div style="font-size:0.78em; color:#64748B;">이름을 클릭해 참여 여부를 전환하세요.</div><div class="tk-chip-grid">${chipsHtml}</div>`
+      html: `<div class="tk-ext-sec"><div class="tk-ext-help">이름을 클릭해 참여 여부를 전환하세요.</div><div class="tk-chip-grid">${chipsHtml}</div></div>`
     });
   }
   const filterPanelHtml = '';
@@ -233,7 +233,7 @@ function renderPickBody(w, body) {
         </div>
         ${filterPanelHtml}
         <div class="tk-pick-grid ${showAv ? '' : 'no-avatar'}" style="--pick-cols:${Math.min(8, Math.max(4, Math.ceil(Math.sqrt(Math.max(1, activeList.length) * 1.7))))}; --pick-rows:${Math.max(1, Math.ceil(Math.max(1, activeList.length) / Math.min(8, Math.max(4, Math.ceil(Math.sqrt(Math.max(1, activeList.length) * 1.7))))))};">${tkStudents.length ? cardsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
-        <div class="tk-action-bar" style="background:#FFFFFF; border-top:1px solid #F1F5F9;">
+        <div class="tk-action-bar" style="background:var(--tk-surface); border-top:1px solid var(--tk-border);">
           <button class="tk-pill-btn accent" onclick="runRandomPick('${w.id}')" ${remainCount === 0 || w._picking ? 'disabled' : ''}>
             ${remainCount === 0 ? '모두 뽑혔습니다' : (w._picking ? '뽑는 중...' : '뽑기')}
           </button>
@@ -718,7 +718,7 @@ function renderRaceBody(w, body) {
       onCloseCode: `toggleWidgetFilter('${w.id}')`,
       defaultW: 320,
       defaultH: 380,
-      html: `<div style="font-size:0.78em; color:#64748B;">이름 클릭: 결석 제외 · 파란 숫자 클릭: 구슬 개수(x1~x5)</div><div class="tk-chip-grid">${chipsHtml}</div>`
+      html: `<div class="tk-ext-sec"><div class="tk-ext-help">이름 클릭: 결석 제외 · 파란 숫자 클릭: 구슬 개수(x1~x5)</div><div class="tk-chip-grid">${chipsHtml}</div></div>`
     });
   }
 }
@@ -1259,11 +1259,13 @@ function syncWheelEditPanel(w) {
     defaultW: 320,
     defaultH: 430,
     html: `
-      <textarea id="whl_txt_${w.id}" placeholder="줄바꿈으로 항목 구분"
-        style="flex:1; width:100%; padding:10px; border:1px solid #CBD5E1; border-radius:10px; font-size:0.86em; resize:none; line-height:1.5;"></textarea>
-      <div style="display:flex; gap:6px;">
-        <button class="tk-mini-btn" style="flex:1; padding:8px;" onclick="loadStudentsToWheel('${w.id}')">명단 불러오기</button>
-        <button class="tk-mini-btn primary" style="flex:1; padding:8px;" onclick="saveWheelItems('${w.id}')">적용</button>
+      <div class="tk-ext-sec" style="flex:1; min-height:0;">
+        <div class="tk-ext-label">항목 목록 (줄바꿈 구분)</div>
+        <textarea id="whl_txt_${w.id}" class="tk-ext-textarea" placeholder="줄바꿈으로 항목 구분"></textarea>
+        <div class="tk-ext-btn-row">
+          <button class="tk-mini-btn" onclick="loadStudentsToWheel('${w.id}')">명단 불러오기</button>
+          <button class="tk-mini-btn primary" onclick="saveWheelItems('${w.id}')">적용</button>
+        </div>
       </div>
     `,
     onMount: () => {
@@ -1714,9 +1716,9 @@ function renderSeatBody(w, body) {
       defaultW: 320,
       defaultH: 410,
       html: `
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <div style="font-size:0.8em; font-weight:700; color:#475569;">배치 및 공개 설정</div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">배치 및 공개 설정</div>
+          <div class="tk-ext-grid-2">
             <select class="tk-board-select" onchange="setSeatLayoutMode('${w.id}', this.value)">
               <option value="group" ${dim.mode === 'group' ? 'selected' : ''}>분단형</option>
               <option value="line" ${dim.mode === 'line' ? 'selected' : ''}>일자형</option>
@@ -1729,25 +1731,27 @@ function renderSeatBody(w, body) {
               <option value="seq" ${d.revealMode === 'seq' ? 'selected' : ''}>순차 공개(3·2·1)</option>
             </select>
           </div>
-          <button class="tk-mini-btn" style="padding:7px;" onclick="exportSeatsToPng('${w.id}')">PNG 이미지 저장</button>
-        </div>
-        <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
-          <div style="font-size:0.8em; font-weight:700; color:#475569;">자리 배치 슬롯</div>
-          <select id="seat_slot_sel_${w.id}" class="tk-board-select" style="width:100%;" onchange="selectSeatSlotName('${w.id}', this.value)">${slotOpts}</select>
-          <div style="display:flex; gap:6px;">
-            <button class="tk-mini-btn" style="flex:1;" onclick="loadSelectedSeatSlot('${w.id}')" ${slots.length === 0 ? 'disabled' : ''}>불러오기</button>
-            <button class="tk-mini-btn primary" style="flex:1;" onclick="openSeatSaveOverlay('${w.id}')">저장</button>
-            <button class="tk-mini-btn danger" style="flex:1;" onclick="deleteSelectedSeatSlot('${w.id}')" ${slots.length === 0 ? 'disabled' : ''}>삭제</button>
+          <div class="tk-ext-btn-row">
+            <button class="tk-mini-btn" onclick="exportSeatsToPng('${w.id}')">PNG 이미지 저장</button>
           </div>
         </div>
-        <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:0.8em; font-weight:700; color:#475569;">서버 백업 동기화</span>
-            <span id="seat_sync_msg_${w.id}" style="font-size:0.75em; color:#2563EB; font-weight:700;">${escapeTkHtml(w._syncMsg || '')}</span>
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">자리 배치 슬롯</div>
+          <select id="seat_slot_sel_${w.id}" class="tk-board-select" style="width:100%; min-height:32px;" onchange="selectSeatSlotName('${w.id}', this.value)">${slotOpts}</select>
+          <div class="tk-ext-btn-row">
+            <button class="tk-mini-btn" onclick="loadSelectedSeatSlot('${w.id}')" ${slots.length === 0 ? 'disabled' : ''}>불러오기</button>
+            <button class="tk-mini-btn primary" onclick="openSeatSaveOverlay('${w.id}')">저장</button>
+            <button class="tk-mini-btn danger" onclick="deleteSelectedSeatSlot('${w.id}')" ${slots.length === 0 ? 'disabled' : ''}>삭제</button>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button class="tk-mini-btn primary" style="flex:1;" onclick="uploadSeatSlotsToFirebase('${w.id}')">업로드</button>
-            <button class="tk-mini-btn" style="flex:1;" onclick="downloadSeatSlotsFromFirebase('${w.id}')">다운로드</button>
+        </div>
+        <div class="tk-ext-sec">
+          <div class="tk-ext-sec-head">
+            <span class="tk-ext-label">서버 백업 동기화</span>
+            <span id="seat_sync_msg_${w.id}" class="tk-ext-msg">${escapeTkHtml(w._syncMsg || '')}</span>
+          </div>
+          <div class="tk-ext-btn-row">
+            <button class="tk-mini-btn primary" onclick="uploadSeatSlotsToFirebase('${w.id}')">업로드</button>
+            <button class="tk-mini-btn" onclick="downloadSeatSlotsFromFirebase('${w.id}')">다운로드</button>
           </div>
         </div>
       `
@@ -2271,7 +2275,7 @@ function renderPlazaWidgetBody(w, body) {
           <img src="images/plaza_fountain.png" class="tk-plaza-fountain" style="z-index:590;" onerror="this.style.display='none'">
         </div>
       </div>
-      <div id="tk_plaza_missing_${w.id}" style="padding:5px 10px; background:#F8FAFC; border-top:1px solid #E2E8F0; font-size:0.75em; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0;"></div>
+      <div id="tk_plaza_missing_${w.id}" style="padding:5px 10px; background:var(--tk-surface-sub); border-top:1px solid var(--tk-border); font-size:0.75em; color:var(--tk-text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0;"></div>
     </div>
   `;
 
