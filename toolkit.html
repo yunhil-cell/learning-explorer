@@ -2018,23 +2018,24 @@
       display: flex;
       flex-direction: column;
       gap: clamp(12px, 2.4cqh, 24px);
-      background: var(--tk-surface-muted);
+      background: #DCE5F0;
     }
     .tk-seat-front {
-      background: var(--tk-dark-bg);
-      color: #F8FAFC;
+      background: linear-gradient(180deg, #1E5643 0%, #153E30 100%);
+      border: 3px solid #8B5A2B;
+      color: #FFFFFF;
       text-align: center;
-      padding: 7px 20px;
-      border-radius: 999px;
-      font-size: 0.78em;
+      padding: 7px 22px;
+      border-radius: 9px;
+      font-size: 0.8em;
       font-weight: 700;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.04em;
       width: 38%;
       min-width: 160px;
       max-width: 380px;
       margin: 0 auto;
       flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
     .tk-seat-grid {
       flex: 1;
@@ -2051,8 +2052,8 @@
       pointer-events: none;
     }
     .tk-seat-card {
-      background: var(--tk-surface);
-      border: 1px solid var(--tk-border-strong);
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
       border-radius: var(--tk-radius-md);
       min-height: 52px;
       padding: 10px 8px;
@@ -2062,7 +2063,7 @@
       align-items: center;
       justify-content: center;
       position: relative;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
       transition: transform 150ms var(--tk-ease), border-color 150ms var(--tk-ease), box-shadow 150ms var(--tk-ease);
     }
     .tk-seat-card:hover:not(.inactive):not(.concealed) {
@@ -2087,21 +2088,21 @@
       color: #FBBF24;
     }
     .tk-seat-card.inactive {
-      background: rgba(255, 255, 255, 0.35);
-      border: 1.5px dashed #CBD5E1;
+      background: rgba(255, 255, 255, 0.42);
+      border: 1.5px dashed #94A3B8;
       box-shadow: none;
-      color: var(--tk-text-muted);
+      color: var(--tk-text-sub);
       font-size: 0.76em;
     }
     .tk-seat-card.inactive:hover {
-      background: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.78);
       border-color: #64748B;
-      color: var(--tk-text-sub);
+      color: var(--tk-text);
     }
     .tk-seat-card.is-locked {
       background: #FEF3C7;
-      border: 2px solid #D97706;
-      box-shadow: inset 5px 0 0 #D97706, 0 3px 10px rgba(217, 119, 6, 0.22);
+      border: 2.5px solid #D97706;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.2);
     }
     .tk-seat-card.is-locked b {
       color: #78350F;
@@ -2112,21 +2113,18 @@
       word-break: keep-all;
       pointer-events: none;
     }
-    /* 전자칠판 터치 대응: 고정석 핀 아이콘 + 잠금 배지 */
+    /* 전자칠판 터치 대응: 고정석 핀 아이콘 버튼 */
     .tk-seat-pin-dot {
       position: absolute;
       top: 5px;
       right: 5px;
-      min-width: 22px;
+      width: 22px;
       height: 22px;
-      border-radius: 999px;
+      border-radius: 50%;
       border: 1px solid transparent;
       background: transparent;
       color: #CBD5E1;
-      padding: 0 3px;
-      font-size: 10px;
-      font-weight: 700;
-      gap: 2px;
+      padding: 0;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -2134,21 +2132,19 @@
       transition: transform 150ms var(--tk-ease), color 150ms var(--tk-ease), background 150ms var(--tk-ease);
     }
     .tk-seat-pin-dot svg {
-      width: 12px;
-      height: 12px;
+      width: 13px;
+      height: 13px;
       flex-shrink: 0;
     }
     .tk-seat-pin-dot:hover {
       background: rgba(15, 23, 42, 0.07);
       color: #64748B;
-      transform: scale(1.06);
+      transform: scale(1.08);
     }
     .tk-seat-pin-dot.locked {
       background: #D97706;
       border-color: #B45309;
       color: #FFFFFF;
-      padding: 0 7px;
-      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.35);
     }
     .tk-seat-pin-dot.locked:hover {
       background: #B45309;

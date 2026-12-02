@@ -1637,7 +1637,7 @@ function renderSeatBody(w, body) {
                ondrop="handleSeatDrop(event, '${w.id}', ${idx})"
                onclick="handleSeatClick('${w.id}', ${idx})">
             ${!name && !isRevealing ? `<button class="tk-seat-deact-btn" onclick="event.stopPropagation(); deactivateSeatSlot('${w.id}', ${idx})" title="점선 빈 자리로 변경">&times;</button>` : ''}
-            <button class="tk-seat-pin-dot ${isLocked ? 'locked' : ''}" onclick="event.stopPropagation(); toggleSeatLock('${w.id}', ${idx})" title="고정석 설정/해제">${pinIcon}${isLocked ? '<span>고정</span>' : ''}</button>
+            <button class="tk-seat-pin-dot ${isLocked ? 'locked' : ''}" onclick="event.stopPropagation(); toggleSeatLock('${w.id}', ${idx})" title="고정석 설정/해제">${pinIcon}</button>
             <b>${isHidden ? '?' : (name ? escapeTkHtml(name) : '<span style="color:#94A3B8; font-weight:normal; font-size:0.85em;">빈 책상</span>')}</b>
           </div>
         `;
