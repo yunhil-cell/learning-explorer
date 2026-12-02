@@ -159,12 +159,16 @@ function renderTimerBody(w, body) {
           <span class="tk-ext-label">경고 알람</span>
           <button class="tk-mini-btn ${warnOn ? 'warn' : ''}" onclick="toggleTimerAlarm('${w.id}', 'warn')">${warnOn ? 'ON' : 'OFF'}</button>
         </div>
-        <div class="tk-ext-row">
-          <span>종료</span>
-          <input class="tk-ext-input num" type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)">
-          <span>초 전부터</span>
-          <input class="tk-ext-input num" style="width:46px;" type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)">
-          <span>초간</span>
+        <div class="tk-ext-row" style="justify-content:space-between;">
+          <span class="tk-ext-unit">
+            <span>종료</span>
+            <input class="tk-ext-input num" type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)">
+            <span>초 전</span>
+          </span>
+          <span class="tk-ext-unit">
+            <input class="tk-ext-input num" style="width:48px;" type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)">
+            <span>초간 울림</span>
+          </span>
         </div>
       </div>
       <div class="tk-ext-sec">
@@ -173,9 +177,11 @@ function renderTimerBody(w, body) {
           <button class="tk-mini-btn ${endOn ? 'primary' : ''}" onclick="toggleTimerAlarm('${w.id}', 'end')">${endOn ? 'ON' : 'OFF'}</button>
         </div>
         <div class="tk-ext-row">
-          <input class="tk-ext-input num" style="width:48px;" type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)">
-          <span>초간</span>
-          <select class="tk-board-select" style="flex:1; min-height:32px;" onchange="updateTimerSound('${w.id}', this.value)">
+          <span class="tk-ext-unit">
+            <input class="tk-ext-input num" style="width:48px;" type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)">
+            <span>초간</span>
+          </span>
+          <select class="tk-board-select" style="flex:1; min-width:96px; min-height:32px;" onchange="updateTimerSound('${w.id}', this.value)">
             <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
             <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
             <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
@@ -189,8 +195,8 @@ function renderTimerBody(w, body) {
       open: Boolean(isTimer && w.data.showSettings),
       title: '타이머 설정',
       onCloseCode: `toggleTimerSettings('${w.id}')`,
-      defaultW: 310,
-      defaultH: 330,
+      defaultW: 350,
+      defaultH: 410,
       html: extHtml
     });
   }
@@ -540,8 +546,8 @@ function renderDdayBody(w, body) {
       open: Boolean(w.data.showSettings),
       title: '디데이 설정',
       onCloseCode: `toggleDdaySettings('${w.id}')`,
-      defaultW: 280,
-      defaultH: 260,
+      defaultW: 290,
+      defaultH: 285,
       html: `
         <div class="tk-ext-sec">
           <label class="tk-ext-label" for="dd_lbl_${w.id}">일정 제목</label>
@@ -936,8 +942,8 @@ function renderQrBody(w, body) {
       open: Boolean(w.data.showSettings),
       title: 'QR 코드 설정',
       onCloseCode: `toggleQrSettings('${w.id}')`,
-      defaultW: 300,
-      defaultH: 260,
+      defaultW: 310,
+      defaultH: 285,
       html: `
         <div class="tk-ext-sec">
           <label class="tk-ext-label" for="qr_lbl_${w.id}">안내 제목</label>
@@ -1372,7 +1378,7 @@ function syncTimetableSettingsPanel(w) {
       <div class="tk-ext-sec">
         <div class="tk-seg-group">${dayBtns}</div>
         <div style="display:flex; flex-direction:column; gap:5px;">
-          <div class="tk-tt-edit-row" style="font-size:0.72em; color:var(--tk-text-muted); font-weight:700;">
+          <div class="tk-tt-edit-row is-head">
             <span>교시</span><span>과목명</span><span>학습 내용</span><span>쪽수</span>
           </div>
           ${rowsHtml}

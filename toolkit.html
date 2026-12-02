@@ -864,10 +864,20 @@
       font-size: 0.78em;
       color: var(--tk-text);
     }
+    .tk-ext-unit {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
     .tk-ext-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
+    }
+    .tk-ext-grid-2 > .tk-board-select {
+      width: 100%;
+      min-height: 32px;
     }
     .tk-ext-btn-row {
       display: flex;
@@ -2543,6 +2553,12 @@
     }
     .tk-tt-edit-row > span {
       white-space: nowrap;
+    }
+    .tk-tt-edit-row.is-head > span {
+      font-size: 0.72em;
+      color: var(--tk-text-muted);
+      font-weight: 700;
+      padding-left: 3px;
     }
     .tk-tt-edit-row input {
       width: 100%;

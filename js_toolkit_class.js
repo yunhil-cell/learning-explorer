@@ -1713,8 +1713,8 @@ function renderSeatBody(w, body) {
       open: Boolean(showSeatSet && !isRevealing),
       title: '자리 배치 추가설정',
       onCloseCode: `toggleSeatSettings('${w.id}')`,
-      defaultW: 320,
-      defaultH: 410,
+      defaultW: 340,
+      defaultH: 470,
       html: `
         <div class="tk-ext-sec">
           <div class="tk-ext-label">배치 및 공개 설정</div>
