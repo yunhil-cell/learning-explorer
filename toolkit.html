@@ -2489,28 +2489,49 @@
     }
     .tk-tt-edit-row {
       display: grid;
-      grid-template-columns: 44px 74px 1fr 68px;
-      gap: 5px;
+      grid-template-columns: 3.1em 4.6em minmax(0, 1fr) 4.2em;
+      gap: 6px;
       align-items: center;
+    }
+    .tk-tt-edit-row > span {
+      white-space: nowrap;
     }
     .tk-tt-edit-row input {
       width: 100%;
-      padding: 5px 6px;
-      font-size: 0.78em;
+      min-width: 0;
+      padding: 5px 7px;
+      font-size: 0.74em;
+      font-weight: 700;
+    }
+    .tk-tt-meta-inputs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .tk-tt-meta-inputs input {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 8px;
+      font-size: 0.74em;
       font-weight: 700;
     }
     .tk-tt-bell-row {
       display: grid;
-      grid-template-columns: 52px 1fr 14px 1fr;
+      grid-template-columns: 3.3em minmax(0, 1fr) 14px minmax(0, 1fr);
       gap: 6px;
       align-items: center;
-      font-size: 0.8em;
+      font-size: 0.78em;
       font-weight: 700;
+    }
+    .tk-tt-bell-row > span {
+      white-space: nowrap;
     }
     .tk-tt-bell-row input {
       width: 100%;
+      min-width: 0;
       padding: 4px 6px;
-      font-size: 0.92em;
+      font-size: 0.9em;
       border-radius: 7px;
       border: 1px solid #CBD5E1;
     }

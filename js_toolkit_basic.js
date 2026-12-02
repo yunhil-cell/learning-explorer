@@ -1380,9 +1380,9 @@ function syncTimetableSettingsPanel(w) {
         </div>
         ${rowsHtml}
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:2px;">
-        <input id="tt_evt_${w.id}" type="text" placeholder="행사 (선택)" value="${escapeTkHtml(dObj.event || '')}" style="padding:6px 8px; font-size:0.78em; font-weight:700;">
-        <input id="tt_sup_${w.id}" type="text" placeholder="준비물 (선택)" value="${escapeTkHtml(dObj.supplies || '')}" style="padding:6px 8px; font-size:0.78em; font-weight:700;">
+      <div class="tk-tt-meta-inputs">
+        <input id="tt_evt_${w.id}" type="text" placeholder="행사 (선택)" value="${escapeTkHtml(dObj.event || '')}">
+        <input id="tt_sup_${w.id}" type="text" placeholder="준비물 (선택)" value="${escapeTkHtml(dObj.supplies || '')}">
       </div>
       <div style="display:flex; gap:6px;">
         <button class="tk-mini-btn primary" style="flex:2; padding:7px;" onclick="saveTimetableDayEdit('${w.id}', '${editDay}')">저장 적용</button>
@@ -1453,20 +1453,20 @@ function syncTimetableSettingsPanel(w) {
     open: true,
     title: '시간표 설정',
     onCloseCode: `toggleTimetableSettings('${w.id}')`,
-    defaultW: 450,
-    defaultH: 500,
+    defaultW: 480,
+    defaultH: 540,
     html: `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--tk-surface-sub); padding:6px 10px; border-radius:10px; border:1px solid var(--tk-border);">
-        <span style="font-size:0.78em; font-weight:700; color:#334155;">화면 표시</span>
-        <div class="tk-seg-group" style="padding:2px;">
-          <button class="tk-seg-btn ${!showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.76em;" onclick="toggleTimetableDetail('${w.id}', false)">과목만 크게</button>
-          <button class="tk-seg-btn ${showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.76em;" onclick="toggleTimetableDetail('${w.id}', true)">학습내용 포함</button>
+        <span style="font-size:0.76em; font-weight:700; color:#334155; white-space:nowrap;">화면 표시</span>
+        <div class="tk-seg-group" style="padding:2px; flex-shrink:0;">
+          <button class="tk-seg-btn ${!showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.74em; white-space:nowrap;" onclick="toggleTimetableDetail('${w.id}', false)">과목만 크게</button>
+          <button class="tk-seg-btn ${showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.74em; white-space:nowrap;" onclick="toggleTimetableDetail('${w.id}', true)">내용 포함</button>
         </div>
       </div>
       <div class="tk-seg-group">
-        <button class="tk-seg-btn ${tab === 'edit' ? 'active' : ''}" onclick="setTimetableTab('${w.id}', 'edit')">시간표 편집</button>
-        <button class="tk-seg-btn ${tab === 'import' ? 'active' : ''}" onclick="setTimetableTab('${w.id}', 'import')">불러오기(한글)</button>
-        <button class="tk-seg-btn ${tab === 'bell' ? 'active' : ''}" onclick="setTimetableTab('${w.id}', 'bell')">시정표</button>
+        <button class="tk-seg-btn ${tab === 'edit' ? 'active' : ''}" style="font-size:0.76em; white-space:nowrap;" onclick="setTimetableTab('${w.id}', 'edit')">시간표 편집</button>
+        <button class="tk-seg-btn ${tab === 'import' ? 'active' : ''}" style="font-size:0.76em; white-space:nowrap;" onclick="setTimetableTab('${w.id}', 'import')">한글 불러오기</button>
+        <button class="tk-seg-btn ${tab === 'bell' ? 'active' : ''}" style="font-size:0.76em; white-space:nowrap;" onclick="setTimetableTab('${w.id}', 'bell')">시정표</button>
       </div>
       ${tabContentHtml}
     `,
