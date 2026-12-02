@@ -983,7 +983,7 @@ function renderSettingsModal() {
   if (avEl) {
     const avOn = settings.showAvatar !== false;
     avEl.innerHTML = `
-      <button class="tk-seg-btn ${avOn ? 'active' : ''}" onclick="setShowAvatar(true)">ON (아바타 + 이름)</button>
+      <button class="tk-seg-btn ${avOn ? 'active' : ''}" onclick="setShowAvatar(true)">ON (아바타·칭호 + 이름)</button>
       <button class="tk-seg-btn ${!avOn ? 'active' : ''}" onclick="setShowAvatar(false)">OFF (이름만 크게)</button>
     `;
   }

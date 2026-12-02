@@ -17,7 +17,7 @@ function renderPickWinnerOverlay(w, winnerName) {
   if (!stu) return '';
   const showAv = isToolkitAvatarOn();
   const avatarUrl = showAv ? getStudentAvatarUrl(stu) : '';
-  const titleText = stu.equipped_title ? stu.equipped_title : '';
+  const titleText = (showAv && stu.equipped_title) ? stu.equipped_title : '';
   return `
     <div class="tk-pick-overlay">
       <div class="tk-pick-winner-box">
@@ -44,9 +44,11 @@ function syncCapsuleOrder(w, activeList) {
   return next;
 }
 
+const TEAM_ACCENT_COLORS = ['#2563EB', '#059669', '#7C3AED', '#D97706', '#E11D48', '#0891B2', '#4F46E5', '#0D9488'];
+
 function renderPickBody(w, body) {
   const d = w.data;
-  if (!['home', 'random', 'capsule'].includes(d.mode)) d.mode = 'home';
+  if (!['home', 'random', 'capsule', 'team'].includes(d.mode)) d.mode = 'home';
 
   const excluded = d.excluded || [];
   const activeList = tkStudents.filter(s => !excluded.includes(s.name));
@@ -70,6 +72,7 @@ function renderPickBody(w, body) {
   if (d.mode === 'home') {
     const randIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.pick) ? TK_ICONS.pick : '';
     const capIcon = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>';
+    const teamIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.plaza) ? TK_ICONS.plaza : '';
 
     body.innerHTML = `
       <div style="width:100%; height:100%; display:flex; flex-direction:column;">
@@ -97,6 +100,12 @@ function renderPickBody(w, body) {
                 <div class="tk-pick-mode-desc" style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">캡슐로 가려 섞은 뒤<br>직접 눌러서 엽니다</div>
                 <span class="tk-pick-mode-cta">시작하기</span>
               </button>
+              <button class="tk-pick-mode-card violet" onclick="enterPickMode('${w.id}', 'team')">
+                <div class="tk-pick-mode-icon">${teamIcon}</div>
+                <div style="font-size:1.08em; font-weight:700; color:var(--tk-text);">팀 뽑기</div>
+                <div class="tk-pick-mode-desc" style="font-size:0.76em; color:var(--tk-text-muted); line-height:1.5;">설정한 팀 수에 맞게<br>공평하게 팀을 나눕니다</div>
+                <span class="tk-pick-mode-cta">시작하기</span>
+              </button>
             </div>
           </div>
         </div>
@@ -106,6 +115,76 @@ function renderPickBody(w, body) {
   }
 
   const showAv = isToolkitAvatarOn();
+
+  // 4) 팀 뽑기 모드 (앞 팀부터 균등 분배)
+  if (d.mode === 'team') {
+    const teamCount = Math.min(10, Math.max(2, Number(d.teamCount) || 4));
+    const activeNameSet = new Set(activeList.map(s => s.name));
+    const rawGroups = Array.isArray(d.teamGroups) ? d.teamGroups : [];
+    const hasGroups = rawGroups.length === teamCount && rawGroups.some(g => Array.isArray(g) && g.length > 0);
+
+    const teamOpts = [2, 3, 4, 5, 6, 7, 8, 9, 10].map(n =>
+      `<option value="${n}" ${teamCount === n ? 'selected' : ''}>${n}팀</option>`
+    ).join('');
+
+    let teamsHtml = '';
+    if (!tkStudents.length) {
+      teamsHtml = '<div class="tk-team-empty">학생 데이터 불러오는 중...</div>';
+    } else if (!hasGroups) {
+      teamsHtml = `<div class="tk-team-empty">${activeList.length}명을 ${teamCount}팀으로 나눕니다.<br>아래 [팀 구성하기] 버튼을 눌러주세요.</div>`;
+    } else {
+      teamsHtml = rawGroups.map((members, tIdx) => {
+        const validMembers = (Array.isArray(members) ? members : []).filter(n => activeNameSet.has(n));
+        const accent = TEAM_ACCENT_COLORS[tIdx % TEAM_ACCENT_COLORS.length];
+        const memberHtml = validMembers.map(name => {
+          const stu = activeList.find(s => s.name === name);
+          if (!stu) return '';
+          return `
+            <div class="tk-team-member ${showAv ? '' : 'no-avatar'}">
+              ${showAv ? `<img src="${escapeTkHtml(getStudentAvatarUrl(stu))}">` : ''}
+              <span>${escapeTkHtml(stu.name)}</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="tk-team-card" style="--team-accent:${accent};">
+            <div class="tk-team-head">
+              <span>${tIdx + 1}팀</span>
+              <span class="tk-team-count">${validMembers.length}명</span>
+            </div>
+            <div class="tk-team-members">${memberHtml || '<span style="font-size:0.8em; color:var(--tk-text-muted);">배정 인원 없음</span>'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    body.innerHTML = `
+      <div style="width:100%; height:100%; display:flex; flex-direction:column; background:var(--tk-surface-sub);">
+        <div class="tk-toolbar">
+          <div class="tk-toolbar-group">
+            <button class="tk-mini-btn" onclick="backToPickHome('${w.id}')">돌아가기</button>
+            <span class="tk-toolbar-meta">참여 <b style="color:var(--tk-text);">${activeList.length}명</b></span>
+          </div>
+          <div class="tk-toolbar-group">
+            <select class="tk-board-select" onchange="setPickTeamCount('${w.id}', Number(this.value))" title="팀 수 선택">
+              ${teamOpts}
+            </select>
+            <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')">결석제외</button>
+            <button class="tk-mini-btn" onclick="resetPickHistory('${w.id}')">초기화</button>
+          </div>
+        </div>
+        ${filterPanelHtml}
+        <div class="tk-team-grid">${teamsHtml}</div>
+        <div class="tk-action-bar" style="background:var(--tk-surface); border-top:1px solid var(--tk-border);">
+          <button class="tk-pill-btn accent" onclick="runTeamPick('${w.id}')" ${activeList.length === 0 ? 'disabled' : ''}>
+            ${hasGroups ? '다시 섞기' : '팀 구성하기'}
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   // 2) 랜덤 뽑기 모드
   if (d.mode === 'random') {
@@ -267,10 +346,48 @@ function resetPickHistory(id) {
     w.data.capsuleOpened = [];
     w.data.capsuleOrder = [];
     w.data.capsulePopup = '';
+  } else if (w.data.mode === 'team') {
+    w.data.teamGroups = [];
   } else {
     w.data.picked = [];
     w.data.lastWinner = '';
   }
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function setPickTeamCount(id, count) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.teamCount = Math.min(10, Math.max(2, Number(count) || 4));
+  w.data.teamGroups = [];
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function runTeamPick(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w || tkStudents.length === 0) return;
+
+  const excluded = w.data.excluded || [];
+  const activeNames = tkStudents.filter(s => !excluded.includes(s.name)).map(s => s.name);
+  if (activeNames.length === 0) return;
+
+  const teamCount = Math.min(10, Math.max(2, Number(w.data.teamCount) || 4));
+  const shuffled = activeNames.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  // 균등 분배: 남는 인원은 1팀부터 차례대로 배정
+  const groups = Array.from({ length: teamCount }, () => []);
+  shuffled.forEach((name, idx) => {
+    groups[idx % teamCount].push(name);
+  });
+
+  w.data.teamCount = teamCount;
+  w.data.teamGroups = groups;
   saveToolkitState();
   renderWidgetBody(w);
 }
