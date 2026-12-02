@@ -20,6 +20,7 @@ const FONT_SCALE_MAP = { 1: 0.95, 2: 1.1, 3: 1.25, 4: 1.45, 5: 1.65 };
 
 const TOOLKIT_TOOLS = [
   { type: 'clock',     label: '시계',     multi: false, cat: 'basic' },
+  { type: 'timetable', label: '시간표',   multi: false, cat: 'basic' },
   { type: 'memo',      label: '메모',     multi: true,  cat: 'basic' },
   { type: 'timer',     label: '타이머',   multi: false, cat: 'basic' },
   { type: 'dday',      label: '디데이',   multi: false, cat: 'basic' },
@@ -60,7 +61,8 @@ const TK_ICONS = {
   close:      TK_SVG('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 15),
   resize:     TK_SVG('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>', 14),
   arrange:    TK_SVG('<rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/>'),
-  dockHide:   TK_SVG('<polyline points="6 9 12 15 18 9"/>')
+  dockHide:   TK_SVG('<polyline points="6 9 12 15 18 9"/>'),
+  timetable:  TK_SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="3" y1="14.5" x2="21" y2="14.5"/>')
 };
 
 let dockExpanded = false;
@@ -520,6 +522,7 @@ function toggleWidget(type) {
 
   const defaults = {
     clock:     { title: '디지털 시계', w: 340, h: 170, data: {} },
+    timetable: { title: '시간표', w: 310, h: 460, data: { showDetail: false, periodCount: 6, bellTimes: null, days: null } },
     timer:     { title: '타이머 / 스톱워치', w: 340, h: 260, data: { mode: 'timer', totalSec: 300 } },
     dday:      { title: '디데이', w: 260, h: 190, data: { label: '종업식', targetDate: new Date().toISOString().slice(0, 10) } },
     checklist: { title: '체크리스트', w: 300, h: 320, data: { items: [] } },
@@ -927,6 +930,7 @@ function renderWidgetBody(w) {
   if (!body) return;
 
   if (w.type === 'clock') renderClockBody(w, body);
+  else if (w.type === 'timetable') renderTimetableBody(w, body);
   else if (w.type === 'timer') renderTimerBody(w, body);
   else if (w.type === 'memo') renderMemoBody(w, body);
   else if (w.type === 'dday') renderDdayBody(w, body);

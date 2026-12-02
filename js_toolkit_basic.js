@@ -29,6 +29,10 @@ function updateClockWidgets() {
     if (sEl) sEl.innerText = `:${s}`;
     if (dEl) dEl.innerText = dateStr;
   });
+
+  if (typeof updateTimetableLiveState === 'function') {
+    updateTimetableLiveState();
+  }
 }
 
 // ==========================================
@@ -1090,5 +1094,814 @@ function clearBoardContent(id) {
   if (!w) return;
   w.data.html = '';
   saveToolkitState();
+  renderWidgetBody(w);
+}
+
+// ==========================================
+// [9] 요일별 시간표 (수동 편집 · .hwpx 업로드 · Ctrl+V 표 붙여넣기 · 시정표)
+// ==========================================
+const TT_DAYS = [
+  { key: 'mon', label: '월', full: '월요일' },
+  { key: 'tue', label: '화', full: '화요일' },
+  { key: 'wed', label: '수', full: '수요일' },
+  { key: 'thu', label: '목', full: '목요일' },
+  { key: 'fri', label: '금', full: '금요일' }
+];
+
+// 기본 시정표: 1~4교시(10분 휴식), 점심(50분), 5~6교시 연속(휴식 없음, 14:20 종료)
+const TT_PRESET_CONTINUOUS = [
+  { start: '09:00', end: '09:40' },
+  { start: '09:50', end: '10:30' },
+  { start: '10:40', end: '11:20' },
+  { start: '11:30', end: '12:10' },
+  { start: '13:00', end: '13:40' },
+  { start: '13:40', end: '14:20' },
+  { start: '14:30', end: '15:10' }
+];
+
+const TT_PRESET_BREAK10 = [
+  { start: '09:00', end: '09:40' },
+  { start: '09:50', end: '10:30' },
+  { start: '10:40', end: '11:20' },
+  { start: '11:30', end: '12:10' },
+  { start: '13:00', end: '13:40' },
+  { start: '13:50', end: '14:30' },
+  { start: '14:40', end: '15:20' }
+];
+
+let _ttLastMinuteKey = '';
+
+function getTodayWeekdayKey() {
+  const d = new Date().getDay();
+  const map = { 1: 'mon', 2: 'tue', 3: 'wed', 4: 'thu', 5: 'fri' };
+  return map[d] || 'mon';
+}
+
+function ensureTimetableData(w) {
+  if (!w.data) w.data = {};
+  const pCount = Math.min(7, Math.max(4, Number(w.data.periodCount) || 6));
+  w.data.periodCount = pCount;
+  if (!Array.isArray(w.data.bellTimes) || w.data.bellTimes.length < 7) {
+    const base = Array.isArray(w.data.bellTimes) ? w.data.bellTimes : [];
+    w.data.bellTimes = TT_PRESET_CONTINUOUS.map((def, idx) => ({
+      start: (base[idx] && base[idx].start) || def.start,
+      end: (base[idx] && base[idx].end) || def.end
+    }));
+  }
+  if (!w.data.days || typeof w.data.days !== 'object') {
+    w.data.days = {};
+  }
+  TT_DAYS.forEach(day => {
+    if (!w.data.days[day.key] || typeof w.data.days[day.key] !== 'object') {
+      w.data.days[day.key] = { event: '', supplies: '', periods: [] };
+    }
+    const dObj = w.data.days[day.key];
+    if (!Array.isArray(dObj.periods)) dObj.periods = [];
+    while (dObj.periods.length < 7) {
+      dObj.periods.push({ subject: '', detail: '', page: '' });
+    }
+  });
+}
+
+function timeStrToMinutes(str) {
+  const m = String(str || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return -1;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function getTimetableStatus(w, dayKey) {
+  const now = new Date();
+  const todayKey = getTodayWeekdayKey();
+  const isWeekday = now.getDay() >= 1 && now.getDay() <= 5;
+  if (!isWeekday || dayKey !== todayKey) {
+    return { currentIdx: -1, nextIdx: -1 };
+  }
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const count = w.data.periodCount || 6;
+  const periods = (w.data.days[dayKey] && w.data.days[dayKey].periods) || [];
+
+  let currentIdx = -1;
+  let nextIdx = -1;
+  for (let i = 0; i < count; i++) {
+    const subj = (periods[i] && periods[i].subject || '').trim();
+    if (!subj) continue;
+    const bt = w.data.bellTimes[i];
+    if (!bt) continue;
+    const st = timeStrToMinutes(bt.start);
+    const en = timeStrToMinutes(bt.end);
+    if (st < 0 || en < 0) continue;
+    if (nowMin >= st && nowMin < en) {
+      currentIdx = i;
+      break;
+    }
+    if (nowMin < st && nextIdx === -1) {
+      nextIdx = i;
+    }
+  }
+  return { currentIdx, nextIdx: currentIdx === -1 ? nextIdx : -1 };
+}
+
+function updateTimetableLiveState() {
+  const now = new Date();
+  const key = `${now.getDay()}_${now.getHours()}_${now.getMinutes()}`;
+  if (key === _ttLastMinuteKey) return;
+  _ttLastMinuteKey = key;
+  toolkitState.widgets.filter(w => w.type === 'timetable').forEach(w => {
+    renderWidgetBody(w);
+  });
+}
+
+function renderTimetableBody(w, body) {
+  ensureTimetableData(w);
+  const todayKey = getTodayWeekdayKey();
+  const isWeekday = new Date().getDay() >= 1 && new Date().getDay() <= 5;
+  if (!w._viewDay || !TT_DAYS.some(d => d.key === w._viewDay)) {
+    w._viewDay = todayKey;
+  }
+  const dayKey = w._viewDay;
+  const dayMeta = TT_DAYS.find(d => d.key === dayKey) || TT_DAYS[0];
+  const dayData = w.data.days[dayKey];
+  const showDetail = Boolean(w.data.showDetail);
+  const pCount = w.data.periodCount || 6;
+  const status = getTimetableStatus(w, dayKey);
+  const isViewingToday = isWeekday && dayKey === todayKey;
+
+  const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
+  const hdrExtra = document.getElementById('hdr_extra_' + w.id);
+  if (hdrExtra) {
+    hdrExtra.innerHTML = `
+      <button class="tk-win-icon-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleTimetableSettings('${w.id}')" title="시간표 편집 및 불러오기">
+        ${gearIcon}
+      </button>
+    `;
+  }
+
+  const visibleRows = [];
+  for (let i = 0; i < pCount; i++) {
+    const p = dayData.periods[i] || {};
+    const subj = (p.subject || '').trim();
+    if (!subj) continue;
+    const bt = w.data.bellTimes[i] || { start: '', end: '' };
+    const isCur = status.currentIdx === i;
+    const isNext = status.nextIdx === i;
+    const detailParts = [String(p.detail || '').trim(), String(p.page || '').trim()].filter(Boolean);
+
+    visibleRows.push(`
+      <div class="tk-tt-row ${isCur ? 'is-current' : (isNext ? 'is-next' : '')}">
+        <div class="tk-tt-period-col">
+          <span class="tk-tt-period-num">${i + 1}교시</span>
+          <span class="tk-tt-period-time">${escapeTkHtml(bt.start)}~${escapeTkHtml(bt.end)}</span>
+        </div>
+        <div class="tk-tt-main-col">
+          <div class="tk-tt-subject">${escapeTkHtml(subj)}</div>
+          ${showDetail && detailParts.length ? `<div class="tk-tt-detail">${escapeTkHtml(detailParts.join(' · '))}</div>` : ''}
+        </div>
+        ${isCur ? '<span class="tk-tt-badge now">현재</span>' : (isNext ? '<span class="tk-tt-badge next">다음</span>' : '')}
+      </div>
+    `);
+  }
+
+  const hasEvent = Boolean((dayData.event || '').trim());
+  const hasSupplies = Boolean((dayData.supplies || '').trim());
+
+  body.innerHTML = `
+    <div class="tk-tt-wrap">
+      <div class="tk-tt-daybar">
+        <button class="tk-tt-nav-btn" onclick="stepTimetableDay('${w.id}', -1)" title="이전 요일">&lt;</button>
+        <div class="tk-tt-day-title">
+          <span>${dayMeta.full} 시간표</span>
+          ${isViewingToday ? '<span class="tk-tt-today-pill">오늘</span>' : (isWeekday ? `<button class="tk-mini-btn" style="padding:2px 7px; font-size:0.72em;" onclick="jumpTimetableToday('${w.id}')">오늘</button>` : '')}
+        </div>
+        <button class="tk-tt-nav-btn" onclick="stepTimetableDay('${w.id}', 1)" title="다음 요일">&gt;</button>
+      </div>
+      <div class="tk-tt-list">
+        ${visibleRows.length ? visibleRows.join('') : `
+          <div class="tk-tt-empty">
+            <div>${dayMeta.full} 시간표가 비어 있습니다.</div>
+            <button class="tk-mini-btn primary" onclick="toggleTimetableSettings('${w.id}')">시간표 입력 / 불러오기</button>
+          </div>
+        `}
+      </div>
+      ${(hasEvent || hasSupplies) ? `
+        <div class="tk-tt-footer">
+          ${hasEvent ? `<div class="tk-tt-info-line"><span class="tk-tt-info-tag">행사</span><span>${escapeTkHtml(dayData.event)}</span></div>` : ''}
+          ${hasSupplies ? `<div class="tk-tt-info-line"><span class="tk-tt-info-tag">준비물</span><span>${escapeTkHtml(dayData.supplies)}</span></div>` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  syncTimetableSettingsPanel(w);
+}
+
+function stepTimetableDay(id, delta) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  const idx = Math.max(0, TT_DAYS.findIndex(d => d.key === w._viewDay));
+  w._viewDay = TT_DAYS[(idx + delta + TT_DAYS.length) % TT_DAYS.length].key;
+  renderWidgetBody(w);
+}
+
+function jumpTimetableToday(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w._viewDay = getTodayWeekdayKey();
+  renderWidgetBody(w);
+}
+
+function toggleTimetableSettings(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.showSettings = !w.data.showSettings;
+  renderWidgetBody(w);
+}
+
+function setTimetableTab(id, tab) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w._ttTab = tab;
+  renderWidgetBody(w);
+}
+
+function setTimetableEditDay(id, dayKey) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w._editDay = dayKey;
+  w._viewDay = dayKey;
+  renderWidgetBody(w);
+}
+
+function toggleTimetableDetail(id, on) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.showDetail = Boolean(on);
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function syncTimetableSettingsPanel(w) {
+  if (typeof syncWidgetExternalPanel !== 'function') return;
+  if (!w.data.showSettings) {
+    syncWidgetExternalPanel(w, { open: false });
+    return;
+  }
+
+  const tab = w._ttTab || 'edit';
+  const editDay = w._editDay || w._viewDay || getTodayWeekdayKey();
+  const pCount = w.data.periodCount || 6;
+  const dObj = w.data.days[editDay];
+  const showDetail = Boolean(w.data.showDetail);
+
+  let tabContentHtml = '';
+
+  if (tab === 'edit') {
+    const dayBtns = TT_DAYS.map(d =>
+      `<button class="tk-seg-btn ${editDay === d.key ? 'active' : ''}" onclick="setTimetableEditDay('${w.id}', '${d.key}')">${d.label}</button>`
+    ).join('');
+
+    let rowsHtml = '';
+    for (let i = 0; i < pCount; i++) {
+      const p = dObj.periods[i] || { subject: '', detail: '', page: '' };
+      rowsHtml += `
+        <div class="tk-tt-edit-row">
+          <span style="font-size:0.78em; font-weight:700; color:#475569;">${i + 1}교시</span>
+          <input id="tt_sub_${w.id}_${i}" type="text" placeholder="과목" value="${escapeTkHtml(p.subject || '')}">
+          <input id="tt_det_${w.id}_${i}" type="text" placeholder="학습 내용 (선택)" value="${escapeTkHtml(p.detail || '')}">
+          <input id="tt_pg_${w.id}_${i}" type="text" placeholder="쪽수" value="${escapeTkHtml(p.page || '')}">
+        </div>
+      `;
+    }
+
+    tabContentHtml = `
+      <div class="tk-seg-group">${dayBtns}</div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <div class="tk-tt-edit-row" style="font-size:0.72em; color:#64748B; font-weight:700;">
+          <span>교시</span><span>과목명</span><span>학습 내용</span><span>쪽수</span>
+        </div>
+        ${rowsHtml}
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:2px;">
+        <input id="tt_evt_${w.id}" type="text" placeholder="행사 (선택)" value="${escapeTkHtml(dObj.event || '')}" style="padding:6px 8px; font-size:0.78em; font-weight:700;">
+        <input id="tt_sup_${w.id}" type="text" placeholder="준비물 (선택)" value="${escapeTkHtml(dObj.supplies || '')}" style="padding:6px 8px; font-size:0.78em; font-weight:700;">
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="tk-mini-btn primary" style="flex:2; padding:7px;" onclick="saveTimetableDayEdit('${w.id}', '${editDay}')">저장 적용</button>
+        <button class="tk-mini-btn danger" style="flex:1; padding:7px;" onclick="clearTimetableDay('${w.id}', '${editDay}')">요일 비우기</button>
+      </div>
+      <div style="border-top:1px solid #E2E8F0; padding-top:8px; display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.78em; font-weight:700; color:#475569;">서버 백업 동기화</span>
+          <span style="font-size:0.74em; color:#2563EB; font-weight:700;">${escapeTkHtml(w._ttMsg || '')}</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="tk-mini-btn primary" style="flex:1;" onclick="uploadTimetableToFirebase('${w.id}')">업로드</button>
+          <button class="tk-mini-btn" style="flex:1;" onclick="downloadTimetableFromFirebase('${w.id}')">다운로드</button>
+        </div>
+      </div>
+    `;
+  } else if (tab === 'import') {
+    tabContentHtml = `
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:0.8em; font-weight:700; color:#334155;">1. 한글 파일(.hwpx) 직접 업로드</div>
+        <input id="tt_hwpx_in_${w.id}" type="file" accept=".hwpx" style="display:none;" onchange="handleTimetableHwpxUpload('${w.id}', this)">
+        <button class="tk-mini-btn primary" style="padding:9px;" onclick="document.getElementById('tt_hwpx_in_${w.id}').click()">주간학습안내 (.hwpx) 파일 선택</button>
+        <div style="font-size:0.73em; color:#64748B; line-height:1.45;">
+          최신 한글 저장 형식(.hwpx)을 브라우저에서 바로 분석해 월~금 시간표·학습내용·행사·준비물을 자동으로 채웁니다.
+        </div>
+      </div>
+      <div style="border-top:1px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:0.8em; font-weight:700; color:#334155;">2. 구형 한글(.hwp) · 엑셀 표 붙여넣기</div>
+        <div id="tt_paste_${w.id}" class="tk-tt-paste-box" contenteditable="true">
+          여기를 클릭한 뒤<br>한글/엑셀에서 복사한 시간표 표를<br>Ctrl + V 로 붙여넣으세요
+        </div>
+        <div style="font-size:0.74em; color:#2563EB; font-weight:700; min-height:16px;">${escapeTkHtml(w._ttMsg || '')}</div>
+      </div>
+    `;
+  } else {
+    const countOpts = [4, 5, 6, 7].map(n =>
+      `<option value="${n}" ${pCount === n ? 'selected' : ''}>${n}교시까지</option>`
+    ).join('');
+
+    let bellRows = '';
+    for (let i = 0; i < pCount; i++) {
+      const bt = w.data.bellTimes[i] || TT_PRESET_CONTINUOUS[i];
+      bellRows += `
+        <div class="tk-tt-bell-row">
+          <span>${i + 1}교시</span>
+          <input id="tt_bs_${w.id}_${i}" type="time" value="${escapeTkHtml(bt.start)}">
+          <span style="text-align:center;">~</span>
+          <input id="tt_be_${w.id}_${i}" type="time" value="${escapeTkHtml(bt.end)}">
+        </div>
+      `;
+    }
+
+    tabContentHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <span style="font-size:0.8em; font-weight:700; color:#475569;">하루 최대 교시</span>
+        <select class="tk-board-select" onchange="setTimetablePeriodCount('${w.id}', Number(this.value))">${countOpts}</select>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px;">${bellRows}</div>
+      <div style="display:flex; gap:6px;">
+        <button class="tk-mini-btn" style="flex:1;" onclick="applyTimetableBellPreset('${w.id}', 'cont')">5·6교시 연속</button>
+        <button class="tk-mini-btn" style="flex:1;" onclick="applyTimetableBellPreset('${w.id}', 'break10')">10분 휴식</button>
+      </div>
+      <button class="tk-mini-btn primary" style="padding:8px;" onclick="saveTimetableBells('${w.id}')">시정표 저장</button>
+    `;
+  }
+
+  syncWidgetExternalPanel(w, {
+    open: true,
+    title: '시간표 설정',
+    onCloseCode: `toggleTimetableSettings('${w.id}')`,
+    defaultW: 450,
+    defaultH: 500,
+    html: `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--tk-surface-sub); padding:6px 10px; border-radius:10px; border:1px solid var(--tk-border);">
+        <span style="font-size:0.78em; font-weight:700; color:#334155;">화면 표시</span>
+        <div class="tk-seg-group" style="padding:2px;">
+          <button class="tk-seg-btn ${!showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.76em;" onclick="toggleTimetableDetail('${w.id}', false)">과목만 크게</button>
+          <button class="tk-seg-btn ${showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.76em;" onclick="toggleTimetableDetail('${w.id}', true)">학습내용 포함</button>
+        </div>
+      </div>
+      <div class="tk-seg-group">
+        <button class="tk-seg-btn ${tab === 'edit' ? 'active' : ''}" onclick="setTimetableTab('${w.id}', 'edit')">시간표 편집</button>
+        <button class="tk-seg-btn ${tab === 'import' ? 'active' : ''}" onclick="setTimetableTab('${w.id}', 'import')">불러오기(한글)</button>
+        <button class="tk-seg-btn ${tab === 'bell' ? 'active' : ''}" onclick="setTimetableTab('${w.id}', 'bell')">시정표</button>
+      </div>
+      ${tabContentHtml}
+    `,
+    onMount: () => {
+      const pasteBox = document.getElementById('tt_paste_' + w.id);
+      if (pasteBox) {
+        pasteBox.addEventListener('paste', (e) => {
+          e.preventDefault();
+          handleTimetablePaste(w.id, e);
+        });
+      }
+    }
+  });
+}
+
+function saveTimetableDayEdit(id, dayKey) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  ensureTimetableData(w);
+  const pCount = w.data.periodCount || 6;
+  const dObj = w.data.days[dayKey];
+  for (let i = 0; i < pCount; i++) {
+    const sEl = document.getElementById(`tt_sub_${id}_${i}`);
+    const dEl = document.getElementById(`tt_det_${id}_${i}`);
+    const pEl = document.getElementById(`tt_pg_${id}_${i}`);
+    dObj.periods[i] = {
+      subject: sEl ? sEl.value.trim() : '',
+      detail: dEl ? dEl.value.trim() : '',
+      page: pEl ? pEl.value.trim() : ''
+    };
+  }
+  const evtEl = document.getElementById('tt_evt_' + id);
+  const supEl = document.getElementById('tt_sup_' + id);
+  dObj.event = evtEl ? evtEl.value.trim() : '';
+  dObj.supplies = supEl ? supEl.value.trim() : '';
+  w._ttMsg = '저장되었습니다.';
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function clearTimetableDay(id, dayKey) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  ensureTimetableData(w);
+  w.data.days[dayKey] = {
+    event: '',
+    supplies: '',
+    periods: Array.from({ length: 7 }, () => ({ subject: '', detail: '', page: '' }))
+  };
+  w._ttMsg = '해당 요일을 비웠습니다.';
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function setTimetablePeriodCount(id, count) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.periodCount = Math.min(7, Math.max(4, Number(count) || 6));
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function applyTimetableBellPreset(id, mode) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  const src = mode === 'break10' ? TT_PRESET_BREAK10 : TT_PRESET_CONTINUOUS;
+  w.data.bellTimes = src.map(x => ({ start: x.start, end: x.end }));
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function saveTimetableBells(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  ensureTimetableData(w);
+  const pCount = w.data.periodCount || 6;
+  for (let i = 0; i < pCount; i++) {
+    const sEl = document.getElementById(`tt_bs_${id}_${i}`);
+    const eEl = document.getElementById(`tt_be_${id}_${i}`);
+    if (sEl && sEl.value) w.data.bellTimes[i].start = sEl.value;
+    if (eEl && eEl.value) w.data.bellTimes[i].end = eEl.value;
+  }
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+// ==========================================
+// 주간학습안내 범용 파서 (.hwpx XML + Ctrl+V HTML 표)
+// ==========================================
+function normalizeSubjectText(raw) {
+  const t = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!t || /^[-·.]+$/.test(t)) return '';
+  // '국 어', '실 과', '자 율' 처럼 한글 한 글자씩 띄워진 자간 공백 제거
+  if (/^[가-힣](\s+[가-힣]){1,5}$/.test(t)) {
+    return t.replace(/\s+/g, '');
+  }
+  return t;
+}
+
+function buildGridFromHtmlTable(tableEl) {
+  const grid = [];
+  const rows = Array.from(tableEl.rows || []);
+  let cellUid = 1;
+  rows.forEach((tr, rIdx) => {
+    if (!grid[rIdx]) grid[rIdx] = [];
+    let cIdx = 0;
+    Array.from(tr.cells || []).forEach(td => {
+      while (grid[rIdx][cIdx]) cIdx++;
+      const rs = Math.max(1, Number(td.rowSpan) || 1);
+      const cs = Math.max(1, Number(td.colSpan) || 1);
+      const text = (td.innerText || td.textContent || '').replace(/\r/g, '').trim();
+      const cellObj = { id: cellUid++, text };
+      for (let r = 0; r < rs; r++) {
+        if (!grid[rIdx + r]) grid[rIdx + r] = [];
+        for (let c = 0; c < cs; c++) {
+          grid[rIdx + r][cIdx + c] = cellObj;
+        }
+      }
+      cIdx += cs;
+    });
+  });
+  return grid;
+}
+
+function buildGridFromHwpxTable(tblEl) {
+  const grid = [];
+  const trs = Array.from(tblEl.children || []).filter(el => el.localName === 'tr');
+  let cellUid = 1;
+  trs.forEach((tr, rIdx) => {
+    if (!grid[rIdx]) grid[rIdx] = [];
+    let cIdx = 0;
+    const tcs = Array.from(tr.children || []).filter(el => el.localName === 'tc');
+    tcs.forEach(tc => {
+      while (grid[rIdx][cIdx]) cIdx++;
+      let cs = 1;
+      let rs = 1;
+      const spanEl = tc.getElementsByTagNameNS('*', 'cellSpan')[0];
+      if (spanEl) {
+        cs = Math.max(1, Number(spanEl.getAttribute('colSpan')) || 1);
+        rs = Math.max(1, Number(spanEl.getAttribute('rowSpan')) || 1);
+      }
+      const pEls = Array.from(tc.getElementsByTagNameNS('*', 'p'));
+      const lines = pEls.map(p => {
+        const tEls = Array.from(p.getElementsByTagNameNS('*', 't'));
+        return tEls.map(t => t.textContent || '').join('').trim();
+      }).filter(Boolean);
+      const cellObj = { id: cellUid++, text: lines.join('\n').trim() };
+      for (let r = 0; r < rs; r++) {
+        if (!grid[rIdx + r]) grid[rIdx + r] = [];
+        for (let c = 0; c < cs; c++) {
+          grid[rIdx + r][cIdx + c] = cellObj;
+        }
+      }
+      cIdx += cs;
+    });
+  });
+  return grid;
+}
+
+function parseTimetableGrid(grid) {
+  if (!Array.isArray(grid) || grid.length === 0) return null;
+
+  // 1) 월·화·수·목·금 헤더 행 탐색
+  const dayNames = [
+    { key: 'mon', re: /^월(\s|\(|$)/ },
+    { key: 'tue', re: /^화(\s|\(|$)/ },
+    { key: 'wed', re: /^수(\s|\(|$)/ },
+    { key: 'thu', re: /^목(\s|\(|$)/ },
+    { key: 'fri', re: /^금(\s|\(|$)/ }
+  ];
+  let headerRow = -1;
+  let dayCols = {};
+  for (let r = 0; r < Math.min(8, grid.length); r++) {
+    const found = {};
+    (grid[r] || []).forEach((cell, c) => {
+      if (!cell || !cell.text) return;
+      const clean = cell.text.replace(/\s+/g, ' ').trim();
+      dayNames.forEach(dn => {
+        if (found[dn.key] === undefined && dn.re.test(clean)) {
+          found[dn.key] = c;
+        }
+      });
+    });
+    if (Object.keys(found).length >= 3) {
+      headerRow = r;
+      dayCols = found;
+      break;
+    }
+  }
+  if (headerRow === -1) return null;
+
+  const result = {};
+  TT_DAYS.forEach(d => {
+    result[d.key] = {
+      event: '',
+      supplies: '',
+      periods: Array.from({ length: 7 }, () => ({ subject: '', detail: '', page: '' }))
+    };
+  });
+
+  // 2) 교시·행사·준비물 행 범위 수집
+  const periodRanges = {};
+  for (let r = headerRow + 1; r < grid.length; r++) {
+    const label = ((grid[r] && grid[r][0] && grid[r][0].text) || '').replace(/\s+/g, '');
+    if (!label) continue;
+
+    if (label.includes('행사')) {
+      TT_DAYS.forEach(d => {
+        const c = dayCols[d.key];
+        if (c === undefined) return;
+        const txt = ((grid[r][c] && grid[r][c].text) || '').trim();
+        if (txt && !/^[-·.]+$/.test(txt)) result[d.key].event = txt.replace(/\n+/g, ' ');
+      });
+      continue;
+    }
+    if (label.includes('준비물')) {
+      TT_DAYS.forEach(d => {
+        const c = dayCols[d.key];
+        if (c === undefined) return;
+        const txt = ((grid[r][c] && grid[r][c].text) || '').trim();
+        if (txt && !/^[-·.]+$/.test(txt)) result[d.key].supplies = txt.replace(/\n+/g, ' ');
+      });
+      continue;
+    }
+
+    const pm = label.match(/^([1-7])교시?$/);
+    if (pm) {
+      const pIdx = Number(pm[1]) - 1;
+      if (!periodRanges[pIdx]) periodRanges[pIdx] = { start: r, end: r };
+      else periodRanges[pIdx].end = r;
+    }
+  }
+
+  // 3) 요일 × 교시별 과목·내용·쪽수 추출 (연강 세로 병합 자동 상속)
+  let totalParsed = 0;
+  TT_DAYS.forEach(d => {
+    const c = dayCols[d.key];
+    if (c === undefined) return;
+    let prevCellIds = new Set();
+
+    for (let pIdx = 0; pIdx < 7; pIdx++) {
+      const range = periodRanges[pIdx];
+      if (!range) continue;
+
+      const seenInPeriod = new Set();
+      const cells = [];
+      let inheritedFromPrev = false;
+
+      for (let r = range.start; r <= range.end; r++) {
+        const cell = grid[r] && grid[r][c];
+        if (!cell) continue;
+        if (prevCellIds.has(cell.id)) {
+          inheritedFromPrev = true;
+        }
+        if (!seenInPeriod.has(cell.id)) {
+          seenInPeriod.add(cell.id);
+          cells.push(cell);
+        }
+      }
+
+      const freshTexts = cells
+        .filter(cell => !prevCellIds.has(cell.id))
+        .map(cell => cell.text.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(t => t && !/^[-·.]+$/.test(t));
+
+      if (freshTexts.length === 0 && inheritedFromPrev && pIdx > 0) {
+        const prevP = result[d.key].periods[pIdx - 1];
+        if (prevP && prevP.subject) {
+          result[d.key].periods[pIdx] = { subject: prevP.subject, detail: prevP.detail, page: prevP.page };
+          totalParsed++;
+        }
+      } else if (freshTexts.length > 0) {
+        // 1단 셀(과목+내용 통합) vs 3단 셀(과목 / 내용 / 쪽수) 모두 수용
+        const subject = normalizeSubjectText(freshTexts[0]);
+        let detail = '';
+        let page = '';
+        if (freshTexts.length === 2) {
+          if (/쪽$|p\.?\s*\d/i.test(freshTexts[1])) page = freshTexts[1];
+          else detail = freshTexts[1];
+        } else if (freshTexts.length >= 3) {
+          detail = freshTexts.slice(1, -1).join(' ');
+          page = freshTexts[freshTexts.length - 1];
+        }
+        result[d.key].periods[pIdx] = { subject, detail, page };
+        if (subject) totalParsed++;
+      }
+
+      prevCellIds = seenInPeriod;
+    }
+  });
+
+  return totalParsed > 0 ? result : null;
+}
+
+async function handleTimetableHwpxUpload(id, input) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  const file = input && input.files && input.files[0];
+  if (!w || !file) return;
+
+  if (typeof JSZip === 'undefined') {
+    w._ttMsg = 'JSZip 라이브러리 로드 실패';
+    renderWidgetBody(w);
+    return;
+  }
+
+  try {
+    const zip = await JSZip.loadAsync(file);
+    const sectionNames = Object.keys(zip.files)
+      .filter(name => /^Contents\/section\d+\.xml$/i.test(name))
+      .sort();
+
+    let parsed = null;
+    const parser = new DOMParser();
+    for (const sName of sectionNames) {
+      const xmlStr = await zip.files[sName].async('string');
+      const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
+      const tables = Array.from(xmlDoc.getElementsByTagNameNS('*', 'tbl'));
+      for (const tbl of tables) {
+        const grid = buildGridFromHwpxTable(tbl);
+        const candidate = parseTimetableGrid(grid);
+        if (candidate) {
+          parsed = candidate;
+          break;
+        }
+      }
+      if (parsed) break;
+    }
+
+    if (!parsed) {
+      w._ttMsg = '파일에서 월~금 시간표 표를 찾지 못했습니다.';
+      renderWidgetBody(w);
+      return;
+    }
+
+    ensureTimetableData(w);
+    w.data.days = parsed;
+    w._ttTab = 'edit';
+    w._ttMsg = '주간학습안내 자동 인식 완료!';
+    saveToolkitState();
+    renderWidgetBody(w);
+  } catch (e) {
+    console.error('HWPX 파싱 실패:', e);
+    w._ttMsg = 'HWPX 파일을 읽는 중 오류가 발생했습니다.';
+    renderWidgetBody(w);
+  } finally {
+    input.value = '';
+  }
+}
+
+function handleTimetablePaste(id, e) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w || !e.clipboardData) return;
+
+  const html = e.clipboardData.getData('text/html') || '';
+  let parsed = null;
+
+  if (html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const tables = Array.from(doc.querySelectorAll('table'));
+    for (const tbl of tables) {
+      const grid = buildGridFromHtmlTable(tbl);
+      const candidate = parseTimetableGrid(grid);
+      if (candidate) {
+        parsed = candidate;
+        break;
+      }
+    }
+  }
+
+  if (!parsed) {
+    w._ttMsg = '복사한 내용에서 월~금 시간표 표를 찾지 못했습니다.';
+    renderWidgetBody(w);
+    return;
+  }
+
+  ensureTimetableData(w);
+  w.data.days = parsed;
+  w._ttTab = 'edit';
+  w._ttMsg = '표 붙여넣기 인식 완료!';
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+async function uploadTimetableToFirebase(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  ensureTimetableData(w);
+  w._ttMsg = '업로드 중...';
+  renderWidgetBody(w);
+
+  const payload = {
+    updatedAt: new Date().toISOString(),
+    periodCount: w.data.periodCount,
+    bellTimes: w.data.bellTimes,
+    days: w.data.days
+  };
+  try {
+    const res = await fetch(FIREBASE_BASE_URL + '/toolkit/timetableBackup.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    w._ttMsg = '서버 업로드 완료';
+  } catch (e) {
+    w._ttMsg = '업로드 실패';
+    console.error('시간표 업로드 실패:', e);
+  }
+  renderWidgetBody(w);
+}
+
+async function downloadTimetableFromFirebase(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w._ttMsg = '다운로드 중...';
+  renderWidgetBody(w);
+
+  try {
+    const res = await fetch(FIREBASE_BASE_URL + '/toolkit/timetableBackup.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const remote = await res.json();
+    if (!remote || !remote.days) {
+      w._ttMsg = '서버 데이터 없음';
+      renderWidgetBody(w);
+      return;
+    }
+    w.data.periodCount = remote.periodCount || w.data.periodCount || 6;
+    if (Array.isArray(remote.bellTimes)) w.data.bellTimes = remote.bellTimes;
+    w.data.days = remote.days;
+    ensureTimetableData(w);
+    w._ttMsg = '서버 다운로드 완료';
+    saveToolkitState();
+  } catch (e) {
+    w._ttMsg = '다운로드 실패';
+    console.error('시간표 다운로드 실패:', e);
+  }
   renderWidgetBody(w);
 }
