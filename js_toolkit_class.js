@@ -44,7 +44,18 @@ function syncCapsuleOrder(w, activeList) {
   return next;
 }
 
-const TEAM_ACCENT_COLORS = ['#2563EB', '#059669', '#7C3AED', '#D97706', '#E11D48', '#0891B2', '#4F46E5', '#0D9488'];
+const TEAM_PALETTE = [
+  { accent: '#E11D48', bg: '#FFE4E6' },
+  { accent: '#D97706', bg: '#FEF3C7' },
+  { accent: '#2563EB', bg: '#DBEAFE' },
+  { accent: '#059669', bg: '#D1FAE5' },
+  { accent: '#7C3AED', bg: '#EDE9FE' },
+  { accent: '#0284C7', bg: '#E0F2FE' },
+  { accent: '#EA580C', bg: '#FFEDD5' },
+  { accent: '#0D9488', bg: '#CCFBF1' },
+  { accent: '#DB2777', bg: '#FCE7F3' },
+  { accent: '#475569', bg: '#E2E8F0' }
+];
 
 function renderPickBody(w, body) {
   const d = w.data;
@@ -116,31 +127,38 @@ function renderPickBody(w, body) {
 
   const showAv = isToolkitAvatarOn();
 
-  // 4) 팀 뽑기 모드 (앞 팀부터 균등 분배)
+  // 4) 팀 뽑기 모드 (세로형 모둠 카드 · 최대 2줄 · 순차 배정 연출)
   if (d.mode === 'team') {
     const teamCount = Math.min(10, Math.max(2, Number(d.teamCount) || 4));
     const activeNameSet = new Set(activeList.map(s => s.name));
     const rawGroups = Array.isArray(d.teamGroups) ? d.teamGroups : [];
-    const hasGroups = rawGroups.length === teamCount && rawGroups.some(g => Array.isArray(g) && g.length > 0);
+    const isPicking = Boolean(w._teamPicking);
+    const hasGroups = rawGroups.length === teamCount && (isPicking || rawGroups.some(g => Array.isArray(g) && g.length > 0));
+
+    // 2~5팀은 1줄, 6~10팀은 최대 2줄로 균등 분할
+    const teamRows = teamCount > 5 ? 2 : 1;
+    const teamCols = Math.ceil(teamCount / teamRows);
+    const maxMembers = Math.max(1, Math.ceil(activeList.length / teamCount));
 
     const teamOpts = [2, 3, 4, 5, 6, 7, 8, 9, 10].map(n =>
-      `<option value="${n}" ${teamCount === n ? 'selected' : ''}>${n}팀</option>`
+      `<option value="${n}" ${teamCount === n ? 'selected' : ''}>${n}모둠</option>`
     ).join('');
 
     let teamsHtml = '';
     if (!tkStudents.length) {
       teamsHtml = '<div class="tk-team-empty">학생 데이터 불러오는 중...</div>';
     } else if (!hasGroups) {
-      teamsHtml = `<div class="tk-team-empty">${activeList.length}명을 ${teamCount}팀으로 나눕니다.<br>아래 [팀 구성하기] 버튼을 눌러주세요.</div>`;
+      teamsHtml = `<div class="tk-team-empty">${activeList.length}명을 ${teamCount}모둠으로 공평하게 나눕니다.<br>아래 [팀 구성하기] 버튼을 눌러주세요.</div>`;
     } else {
       teamsHtml = rawGroups.map((members, tIdx) => {
         const validMembers = (Array.isArray(members) ? members : []).filter(n => activeNameSet.has(n));
-        const accent = TEAM_ACCENT_COLORS[tIdx % TEAM_ACCENT_COLORS.length];
-        const memberHtml = validMembers.map(name => {
+        const pal = TEAM_PALETTE[tIdx % TEAM_PALETTE.length];
+        const memberHtml = validMembers.map((name, mIdx) => {
           const stu = activeList.find(s => s.name === name);
           if (!stu) return '';
+          const isNew = w._lastAddedKey === `${tIdx}_${mIdx}`;
           return `
-            <div class="tk-team-member ${showAv ? '' : 'no-avatar'}">
+            <div class="tk-team-member ${isNew ? 'pop-in' : ''}">
               ${showAv ? `<img src="${escapeTkHtml(getStudentAvatarUrl(stu))}">` : ''}
               <span>${escapeTkHtml(stu.name)}</span>
             </div>
@@ -148,12 +166,12 @@ function renderPickBody(w, body) {
         }).join('');
 
         return `
-          <div class="tk-team-card" style="--team-accent:${accent};">
+          <div class="tk-team-col" style="--team-accent:${pal.accent}; --team-bg:${pal.bg};">
             <div class="tk-team-head">
-              <span>${tIdx + 1}팀</span>
+              <span>모둠 ${tIdx + 1}</span>
               <span class="tk-team-count">${validMembers.length}명</span>
             </div>
-            <div class="tk-team-members">${memberHtml || '<span style="font-size:0.8em; color:var(--tk-text-muted);">배정 인원 없음</span>'}</div>
+            <div class="tk-team-members">${memberHtml}</div>
           </div>
         `;
       }).join('');
@@ -163,22 +181,22 @@ function renderPickBody(w, body) {
       <div style="width:100%; height:100%; display:flex; flex-direction:column; background:var(--tk-surface-sub);">
         <div class="tk-toolbar">
           <div class="tk-toolbar-group">
-            <button class="tk-mini-btn" onclick="backToPickHome('${w.id}')">돌아가기</button>
+            <button class="tk-mini-btn" onclick="backToPickHome('${w.id}')" ${isPicking ? 'disabled' : ''}>돌아가기</button>
             <span class="tk-toolbar-meta">참여 <b style="color:var(--tk-text);">${activeList.length}명</b></span>
           </div>
           <div class="tk-toolbar-group">
-            <select class="tk-board-select" onchange="setPickTeamCount('${w.id}', Number(this.value))" title="팀 수 선택">
+            <select class="tk-board-select" onchange="setPickTeamCount('${w.id}', Number(this.value))" ${isPicking ? 'disabled' : ''} title="모둠 수 선택">
               ${teamOpts}
             </select>
-            <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')">결석제외</button>
+            <button class="tk-mini-btn ${d.showFilter ? 'primary' : ''}" onclick="toggleWidgetFilter('${w.id}')" ${isPicking ? 'disabled' : ''}>결석제외</button>
             <button class="tk-mini-btn" onclick="resetPickHistory('${w.id}')">초기화</button>
           </div>
         </div>
         ${filterPanelHtml}
-        <div class="tk-team-grid">${teamsHtml}</div>
+        <div class="tk-team-grid" style="--team-cols:${teamCols}; --team-rows:${teamRows}; --max-members:${maxMembers};">${teamsHtml}</div>
         <div class="tk-action-bar" style="background:var(--tk-surface); border-top:1px solid var(--tk-border);">
-          <button class="tk-pill-btn accent" onclick="runTeamPick('${w.id}')" ${activeList.length === 0 ? 'disabled' : ''}>
-            ${hasGroups ? '다시 섞기' : '팀 구성하기'}
+          <button class="tk-pill-btn accent" onclick="runTeamPick('${w.id}')" ${activeList.length === 0 || isPicking ? 'disabled' : ''}>
+            ${isPicking ? '팀 배정 중...' : (hasGroups ? '다시 섞기' : '팀 구성하기')}
           </button>
         </div>
       </div>
@@ -287,6 +305,8 @@ function enterPickMode(id, mode) {
   clearPickTimers(w);
   w._picking = false;
   w._shuffling = false;
+  w._teamPicking = false;
+  w._lastAddedKey = '';
   w.data.mode = mode;
   w.data.lastWinner = '';
   w.data.capsulePopup = '';
@@ -300,6 +320,8 @@ function backToPickHome(id) {
   clearPickTimers(w);
   w._picking = false;
   w._shuffling = false;
+  w._teamPicking = false;
+  w._lastAddedKey = '';
   w.data.mode = 'home';
   w.data.lastWinner = '';
   w.data.capsulePopup = '';
@@ -341,6 +363,8 @@ function resetPickHistory(id) {
   clearPickTimers(w);
   w._picking = false;
   w._shuffling = false;
+  w._teamPicking = false;
+  w._lastAddedKey = '';
   if (w.data.mode === 'capsule') {
     w.data.capsuleShuffled = false;
     w.data.capsuleOpened = [];
@@ -359,6 +383,9 @@ function resetPickHistory(id) {
 function setPickTeamCount(id, count) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w) return;
+  clearPickTimers(w);
+  w._teamPicking = false;
+  w._lastAddedKey = '';
   w.data.teamCount = Math.min(10, Math.max(2, Number(count) || 4));
   w.data.teamGroups = [];
   saveToolkitState();
@@ -367,7 +394,7 @@ function setPickTeamCount(id, count) {
 
 function runTeamPick(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
-  if (!w || tkStudents.length === 0) return;
+  if (!w || w._teamPicking || tkStudents.length === 0) return;
 
   const excluded = w.data.excluded || [];
   const activeNames = tkStudents.filter(s => !excluded.includes(s.name)).map(s => s.name);
@@ -380,16 +407,40 @@ function runTeamPick(id) {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
 
-  // 균등 분배: 남는 인원은 1팀부터 차례대로 배정
-  const groups = Array.from({ length: teamCount }, () => []);
-  shuffled.forEach((name, idx) => {
-    groups[idx % teamCount].push(name);
-  });
-
+  clearPickTimers(w);
+  w._pickTimers = [];
+  w._teamPicking = true;
+  w._lastAddedKey = '';
   w.data.teamCount = teamCount;
-  w.data.teamGroups = groups;
-  saveToolkitState();
+  w.data.teamGroups = Array.from({ length: teamCount }, () => []);
   renderWidgetBody(w);
+
+  // 인원수에 맞춰 전체 3~4초 내외로 1명씩 순차 배정
+  const stepMs = Math.max(95, Math.min(190, Math.round(3800 / shuffled.length)));
+
+  shuffled.forEach((name, idx) => {
+    const tIdx = idx % teamCount;
+    const isLast = idx === shuffled.length - 1;
+    w._pickTimers.push(setTimeout(() => {
+      const curW = toolkitState.widgets.find(x => x.id === id);
+      if (!curW || !curW._teamPicking) return;
+
+      curW.data.teamGroups[tIdx].push(name);
+      curW._lastAddedKey = `${tIdx}_${curW.data.teamGroups[tIdx].length - 1}`;
+      renderWidgetBody(curW);
+
+      if (isLast) {
+        curW._pickTimers.push(setTimeout(() => {
+          const doneW = toolkitState.widgets.find(x => x.id === id);
+          if (!doneW) return;
+          doneW._teamPicking = false;
+          doneW._lastAddedKey = '';
+          saveToolkitState();
+          renderWidgetBody(doneW);
+        }, 280));
+      }
+    }, (idx + 1) * stepMs));
+  });
 }
 
 function runRandomPick(id) {

@@ -1512,85 +1512,120 @@
       background: #F5F3FF;
     }
 
-    /* 팀 뽑기 그리드 & 카드 */
+    /* 팀 뽑기 그리드 & 세로형 모둠 카드 (최대 2줄 자동 배치) */
     .tk-team-grid {
       flex: 1;
       min-height: 0;
+      container-type: size;
       overflow-y: auto;
-      padding: 12px;
+      padding: clamp(10px, 2cqh, 18px) clamp(12px, 2cqw, 22px);
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
-      gap: 12px;
-      align-content: start;
+      grid-template-columns: repeat(var(--team-cols, 4), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--team-rows, 1), minmax(0, 1fr));
+      gap: clamp(10px, 1.5cqw, 18px);
       background: var(--tk-surface-muted);
     }
-    .tk-team-card {
-      background: var(--tk-surface);
-      border: 1px solid var(--tk-border-strong);
-      border-top: 4px solid var(--team-accent, #2563EB);
-      border-radius: 14px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    .tk-team-col {
+      min-width: 0;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      gap: clamp(5px, 1cqh, 9px);
     }
     .tk-team-head {
-      padding: 8px 12px;
-      background: var(--tk-surface-sub);
-      border-bottom: 1px solid var(--tk-border);
+      flex-shrink: 0;
+      padding: clamp(6px, 1.2cqh, 11px) 10px;
+      background: var(--team-bg, #EFF6FF);
+      border: 1.5px solid var(--team-accent, #2563EB);
+      border-radius: 12px;
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
+      gap: 6px;
       font-weight: 700;
-      font-size: 0.88em;
+      font-size: clamp(14px, min(calc(22cqw / var(--team-cols, 4)), calc(38cqh / (var(--team-rows, 1) * 7))), 30px);
       color: var(--tk-text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      white-space: nowrap;
+      overflow: hidden;
     }
     .tk-team-count {
-      font-size: 0.82em;
+      font-size: 0.56em;
       font-weight: 700;
       color: var(--team-accent, #2563EB);
-      background: var(--tk-surface);
-      border: 1px solid var(--tk-border);
-      padding: 2px 8px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      padding: 2px 7px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
     .tk-team-members {
-      padding: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-content: flex-start;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--tk-surface);
+      border: 1.5px solid var(--tk-border-strong);
+      border-radius: 14px;
+      padding: clamp(6px, 1cqh, 10px);
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(var(--max-members, 6), minmax(30px, 1fr));
+      gap: clamp(4px, 0.9cqh, 8px);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+    @keyframes teamMemberPop {
+      0%   { opacity: 0; transform: scale(0.84) translateY(-6px); }
+      70%  { opacity: 1; transform: scale(1.03) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
     .tk-team-member {
-      display: inline-flex;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       background: var(--tk-surface-sub);
-      border: 1px solid var(--tk-border);
-      border-radius: 10px;
-      padding: 5px 10px;
-      font-size: 0.86em;
+      border: 1px solid var(--tk-border-strong);
+      border-radius: 9px;
+      padding: 2px 8px;
+      font-size: clamp(13px, min(calc(20cqw / var(--team-cols, 4)), calc(44cqh / (var(--team-rows, 1) * var(--max-members, 6)))), 34px);
       font-weight: 700;
       color: var(--tk-text);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .tk-team-member.no-avatar {
-      padding: 6px 12px;
-      font-size: 0.94em;
+    .tk-team-member.pop-in {
+      animation: teamMemberPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      border-color: var(--team-accent, #2563EB);
+      background: var(--team-bg, #EFF6FF);
     }
     .tk-team-member img {
-      width: 28px;
-      height: 28px;
+      width: clamp(18px, 1.25em, 34px);
+      height: clamp(18px, 1.25em, 34px);
       object-fit: contain;
       flex-shrink: 0;
     }
+    .tk-team-member span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .tk-team-empty {
       grid-column: 1 / -1;
+      grid-row: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
       color: var(--tk-text-muted);
-      padding: 36px 16px;
-      font-size: 0.9em;
+      padding: 24px 16px;
+      font-size: 0.94em;
       font-weight: 700;
+      line-height: 1.6;
     }
 
     /* 창 크기에 맞춰 세로 전체를 꽉 채우는 반응형 뽑기 그리드 */
