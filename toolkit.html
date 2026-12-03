@@ -790,6 +790,23 @@
     .tk-pill-btn.warn:hover:not(:disabled) {
       background: #B45309;
     }
+    /* 활동 위젯(뽑기·주사위·돌림판) 메인 버튼 전용 눌림 입체감 */
+    .tk-pill-btn.tactile {
+      box-shadow: 0 4px 0 #1E40AF, 0 6px 14px rgba(37, 99, 235, 0.24);
+      transition: transform 110ms var(--tk-ease), box-shadow 110ms var(--tk-ease), background 150ms var(--tk-ease);
+    }
+    .tk-pill-btn.tactile:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #1E40AF, 0 8px 18px rgba(37, 99, 235, 0.3);
+    }
+    .tk-pill-btn.tactile:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #1E40AF, 0 2px 6px rgba(37, 99, 235, 0.18);
+    }
+    .tk-pill-btn.tactile:disabled {
+      transform: none;
+      box-shadow: none;
+    }
 
     /* 위젯 우측 외부 플로팅 설정 패널 (공용) */
     .tk-ext-panel {
@@ -960,9 +977,25 @@
       color: #64748B;
       margin-left: 3px;
     }
+    @keyframes tkTimerUrgentPulse {
+      0%, 100% { background: rgba(239, 68, 68, 0.08); }
+      50%      { background: rgba(239, 68, 68, 0.17); }
+    }
+    .tk-timer-display {
+      transition: background-color 220ms var(--tk-ease), color 220ms var(--tk-ease);
+    }
+    .tk-timer-display.is-warn {
+      background: rgba(245, 158, 11, 0.09);
+      color: #B45309;
+    }
+    .tk-timer-display.is-urgent {
+      color: #DC2626;
+      animation: tkTimerUrgentPulse 1s ease-in-out infinite;
+    }
     .tk-timer-display.ended {
       background: #FEF2F2;
       color: #DC2626;
+      animation: none;
     }
     .tk-timer-progress {
       position: absolute;

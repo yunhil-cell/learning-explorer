@@ -103,6 +103,11 @@ function renderTimerBody(w, body) {
   const endSound = w.data.endSound || 'chime';
 
   const bar = getTimerBarState(rt.remainMs, curTotal);
+  const timerStateCls = rt.ended
+    ? 'ended'
+    : (isTimer && rt.running && rt.remainMs > 0
+      ? (rt.remainMs <= 10000 ? 'is-urgent' : (rt.remainMs <= 30000 ? 'is-warn' : ''))
+      : '');
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
   const hdrExtra = document.getElementById('hdr_extra_' + w.id);
   if (hdrExtra) {
@@ -121,7 +126,7 @@ function renderTimerBody(w, body) {
           <button class="tk-timer-tab ${!isTimer ? 'active' : ''}" onclick="switchTimerMode('${w.id}', 'stopwatch')">스톱워치</button>
         </div>
       </div>
-      <div id="tm_disp_${w.id}" class="tk-timer-display ${rt.ended ? 'ended' : ''}">
+      <div id="tm_disp_${w.id}" class="tk-timer-display ${timerStateCls}">
         <span id="tm_txt_${w.id}">${isTimer ? formatSecDisplay(rt.remainMs) : formatMsDisplay(rt.elapsedMs)}</span>
         ${isTimer ? `
           <div class="tk-timer-progress">
@@ -338,7 +343,11 @@ function toggleTimerRun(id) {
       txt.innerHTML = isTimer ? formatSecDisplay(rt.remainMs) : formatMsDisplay(rt.elapsedMs);
     }
     if (disp) {
+      const isUrgent = isTimer && rt.running && !rt.ended && rt.remainMs > 0 && rt.remainMs <= 10000;
+      const isWarn = isTimer && rt.running && !rt.ended && rt.remainMs > 10000 && rt.remainMs <= 30000;
       disp.classList.toggle('ended', rt.ended);
+      disp.classList.toggle('is-urgent', isUrgent);
+      disp.classList.toggle('is-warn', isWarn);
     }
     if (isTimer && barEl) {
       const bar = getTimerBarState(rt.remainMs, w.data.totalSec);
@@ -776,7 +785,7 @@ function renderDiceBody(w, body) {
       </div>
       <div id="dice_grid_${w.id}" class="tk-dice-grid" style="flex:1; min-height:0; padding:8px 12px; display:flex; flex-direction:column; align-items:center; justify-content:center; flex-wrap:nowrap; overflow:hidden; cursor:pointer;" onclick="rollDice('${w.id}')" title="클릭하여 굴리기"></div>
       <div class="tk-action-bar">
-        <button class="tk-pill-btn" onclick="rollDice('${w.id}')">던지기</button>
+        <button class="tk-pill-btn tactile" onclick="rollDice('${w.id}')">던지기</button>
       </div>
     </div>
   `;

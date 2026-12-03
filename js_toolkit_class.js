@@ -195,7 +195,7 @@ function renderPickBody(w, body) {
         ${filterPanelHtml}
         <div class="tk-team-grid" style="--team-cols:${teamCols}; --team-rows:${teamRows}; --max-members:${maxMembers};">${teamsHtml}</div>
         <div class="tk-action-bar" style="background:var(--tk-surface); border-top:1px solid var(--tk-border);">
-          <button class="tk-pill-btn accent" onclick="runTeamPick('${w.id}')" ${activeList.length === 0 || isPicking ? 'disabled' : ''}>
+          <button class="tk-pill-btn accent tactile" onclick="runTeamPick('${w.id}')" ${activeList.length === 0 || isPicking ? 'disabled' : ''}>
             ${isPicking ? '팀 배정 중...' : (hasGroups ? '다시 섞기' : '팀 구성하기')}
           </button>
         </div>
@@ -234,7 +234,7 @@ function renderPickBody(w, body) {
         ${filterPanelHtml}
         <div class="tk-pick-grid ${showAv ? '' : 'no-avatar'}" style="--pick-cols:${Math.min(8, Math.max(4, Math.ceil(Math.sqrt(Math.max(1, activeList.length) * 1.7))))}; --pick-rows:${Math.max(1, Math.ceil(Math.max(1, activeList.length) / Math.min(8, Math.max(4, Math.ceil(Math.sqrt(Math.max(1, activeList.length) * 1.7))))))};">${tkStudents.length ? cardsHtml : '<div style="grid-column:1/-1; text-align:center; color:#64748B; padding:24px;">학생 데이터 불러오는 중...</div>'}</div>
         <div class="tk-action-bar" style="background:var(--tk-surface); border-top:1px solid var(--tk-border);">
-          <button class="tk-pill-btn accent" onclick="runRandomPick('${w.id}')" ${remainCount === 0 || w._picking ? 'disabled' : ''}>
+          <button class="tk-pill-btn accent tactile" onclick="runRandomPick('${w.id}')" ${remainCount === 0 || w._picking ? 'disabled' : ''}>
             ${remainCount === 0 ? '모두 뽑혔습니다' : (w._picking ? '뽑는 중...' : '뽑기')}
           </button>
         </div>
@@ -1308,7 +1308,7 @@ function renderWheelBody(w, body) {
         <canvas id="whl_cv_${w.id}" class="tk-wheel-canvas" width="${size}" height="${size}" style="transform:rotate(${angle}deg);"></canvas>
       </div>
       <div class="tk-action-bar">
-        <button class="tk-pill-btn accent" onclick="spinWheel('${w.id}')">돌리기</button>
+        <button class="tk-pill-btn accent tactile" onclick="spinWheel('${w.id}')">돌리기</button>
       </div>
     </div>
   `;
