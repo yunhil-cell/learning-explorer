@@ -72,6 +72,9 @@ const TK_ICONS = {
 
 let dockExpanded = false;
 let customBgDataUrl = '';
+let dockAutoHiddenByMax = false;
+let dockPrevHiddenBeforeMax = false;
+let gridResizeTimer = null;
 
 let toolkitState = {
   topZ: 10,
@@ -169,7 +172,17 @@ async function startToolkit() {
     });
   }
 
-  document.addEventListener('fullscreenchange', () => renderDock());
+  const scheduleGridReflow = () => {
+    reflowGridWidgets(false);
+    clearTimeout(gridResizeTimer);
+    gridResizeTimer = setTimeout(() => reflowGridWidgets(true), 120);
+  };
+  window.addEventListener('resize', scheduleGridReflow);
+  document.addEventListener('fullscreenchange', () => {
+    renderDock();
+    scheduleGridReflow();
+  });
+  reflowGridWidgets(false);
 
   if (clockInterval) clearInterval(clockInterval);
   clockInterval = setInterval(updateClockWidgets, 1000);
@@ -366,33 +379,62 @@ function autoArrangeWidgets() {
   const list = toolkitState.widgets.filter(w => !w.maximized);
   if (list.length === 0) return;
 
-  const pos = (toolkitState.settings && toolkitState.settings.dockPosition) || 'bottom';
-  const hidden = Boolean(toolkitState.dockHidden);
-  const pad = 16;
-  const gap = 14;
-  const leftSafe = (!hidden && pos === 'left') ? 92 : pad;
-  const rightSafe = (!hidden && pos === 'right') ? 92 : pad;
-  const bottomSafe = (!hidden && pos === 'bottom') ? 92 : pad;
-
-  const areaW = Math.max(320, window.innerWidth - leftSafe - rightSafe);
-  const areaH = Math.max(240, window.innerHeight - pad - bottomSafe);
-
   const count = list.length;
   const cols = count === 1 ? 1 : (count <= 4 ? 2 : 3);
   const rows = Math.ceil(count / cols);
-  const cellW = Math.floor((areaW - gap * (cols - 1)) / cols);
-  const cellH = Math.floor((areaH - gap * (rows - 1)) / rows);
 
-  list.forEach((w, idx) => {
-    const r = Math.floor(idx / cols);
-    const c = idx % cols;
-    const isLastOdd = (idx === count - 1) && (count % cols !== 0);
-    const spanCols = isLastOdd ? (cols - c) : 1;
-    w.x = leftSafe + c * (cellW + gap);
-    w.y = pad + r * (cellH + gap);
-    w.w = cellW * spanCols + gap * (spanCols - 1);
-    w.h = cellH;
-  });
+  if (isToolkitGridSnapOn()) {
+    const g = getGridMetrics();
+    const colBounds = Array.from({ length: cols + 1 }, (_, i) => Math.round((i * g.cols) / cols));
+    const rowBounds = Array.from({ length: rows + 1 }, (_, i) => Math.round((i * g.rows) / rows));
+
+    list.forEach((w, idx) => {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const isLastOdd = (idx === count - 1) && (count % cols !== 0);
+      const col = colBounds[c];
+      const colEnd = isLastOdd ? g.cols : colBounds[c + 1];
+      const row = rowBounds[r];
+      const rowEnd = rowBounds[r + 1];
+      const grid = {
+        col: col,
+        row: row,
+        spanC: Math.max(1, colEnd - col),
+        spanR: Math.max(1, rowEnd - row)
+      };
+      const px = gridToPixelRect(grid);
+      w.grid = grid;
+      w.x = px.x;
+      w.y = px.y;
+      w.w = px.w;
+      w.h = px.h;
+    });
+  } else {
+    const pos = (toolkitState.settings && toolkitState.settings.dockPosition) || 'bottom';
+    const hidden = Boolean(toolkitState.dockHidden);
+    const pad = 16;
+    const gap = 14;
+    const leftSafe = (!hidden && pos === 'left') ? 92 : pad;
+    const rightSafe = (!hidden && pos === 'right') ? 92 : pad;
+    const bottomSafe = (!hidden && pos === 'bottom') ? 92 : pad;
+
+    const areaW = Math.max(320, window.innerWidth - leftSafe - rightSafe);
+    const areaH = Math.max(240, window.innerHeight - pad - bottomSafe);
+    const cellW = Math.floor((areaW - gap * (cols - 1)) / cols);
+    const cellH = Math.floor((areaH - gap * (rows - 1)) / rows);
+
+    list.forEach((w, idx) => {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const isLastOdd = (idx === count - 1) && (count % cols !== 0);
+      const spanCols = isLastOdd ? (cols - c) : 1;
+      w.grid = null;
+      w.x = leftSafe + c * (cellW + gap);
+      w.y = pad + r * (cellH + gap);
+      w.w = cellW * spanCols + gap * (spanCols - 1);
+      w.h = cellH;
+    });
+  }
 
   saveToolkitState();
   renderAllWidgets();
@@ -505,19 +547,43 @@ function resetToolkitLayout() {
     }
   });
 
+  let nextDockHidden = Boolean(toolkitState.dockHidden);
+  if (dockAutoHiddenByMax) {
+    nextDockHidden = dockPrevHiddenBeforeMax;
+    dockAutoHiddenByMax = false;
+  }
+
   const scale = FONT_SCALE_MAP[curSettings.fontScale] || 1.25;
   const clkH = Math.round(170 * scale);
+  let defaultWidgets = [
+    { id: 'clock', type: 'clock', title: '디지털 시계', x: 24, y: 24, w: Math.round(340 * scale), h: clkH, z: 10, grid: null, data: {} },
+    { id: 'memo_1', type: 'memo', title: '메모', x: 24, y: 24 + clkH + 16, w: Math.round(340 * scale), h: Math.round(240 * scale), z: 11, grid: null, data: { text: '', color: '#FEF3C7', fontSize: 22 } }
+  ];
+
+  if (curSettings.gridSnap !== false) {
+    toolkitState.settings = curSettings;
+    const g = getGridMetrics();
+    const spanC = Math.max(2, Math.round(g.cols / 3));
+    const clkSpanR = Math.max(1, Math.round(g.rows / 3));
+    const memoSpanR = Math.max(2, Math.min(g.rows - clkSpanR, g.rows - clkSpanR - (g.rows >= 6 ? 1 : 0)));
+    const clkGrid = { col: 0, row: 0, spanC: spanC, spanR: clkSpanR };
+    const memoGrid = { col: 0, row: clkSpanR, spanC: spanC, spanR: memoSpanR };
+    const clkPx = gridToPixelRect(clkGrid);
+    const memoPx = gridToPixelRect(memoGrid);
+    defaultWidgets = [
+      { id: 'clock', type: 'clock', title: '디지털 시계', x: clkPx.x, y: clkPx.y, w: clkPx.w, h: clkPx.h, z: 10, grid: clkGrid, data: {} },
+      { id: 'memo_1', type: 'memo', title: '메모', x: memoPx.x, y: memoPx.y, w: memoPx.w, h: memoPx.h, z: 11, grid: memoGrid, data: { text: '', color: '#FEF3C7', fontSize: 22 } }
+    ];
+  }
 
   toolkitState = {
     topZ: 12,
+    dockHidden: nextDockHidden,
     settings: curSettings,
     savedData: curSavedData,
     savedLayout: {},
     seatSlots: curSeatSlots,
-    widgets: [
-      { id: 'clock', type: 'clock', title: '디지털 시계', x: 24, y: 24, w: Math.round(340 * scale), h: clkH, z: 10, data: {} },
-      { id: 'memo_1', type: 'memo', title: '메모', x: 24, y: 24 + clkH + 16, w: Math.round(340 * scale), h: Math.round(240 * scale), z: 11, data: { text: '', color: '#FEF3C7', fontSize: 22 } }
-    ]
+    widgets: defaultWidgets
   };
   saveToolkitState();
   applyToolkitSettings();
@@ -557,16 +623,29 @@ function toggleWidget(type) {
   const savedLayout = (toolkitState.savedLayout && toolkitState.savedLayout[type]) || null;
   const savedData = (toolkitState.savedData && toolkitState.savedData[type]) || null;
 
+  const savedGrid = (savedLayout && savedLayout.grid && isToolkitGridSnapOn())
+    ? Object.assign({}, savedLayout.grid)
+    : null;
+  const initRect = savedGrid
+    ? gridToPixelRect(savedGrid)
+    : {
+        x: savedLayout ? savedLayout.x : (40 + offset),
+        y: savedLayout ? savedLayout.y : (40 + offset),
+        w: savedLayout ? savedLayout.w : Math.round(cfg.w * scale),
+        h: savedLayout ? savedLayout.h : Math.round(cfg.h * scale)
+      };
+
   toolkitState.topZ += 1;
   toolkitState.widgets.push({
     id: type,
     type: type,
     title: cfg.title,
-    x: savedLayout ? savedLayout.x : (40 + offset),
-    y: savedLayout ? savedLayout.y : (40 + offset),
-    w: savedLayout ? savedLayout.w : Math.round(cfg.w * scale),
-    h: savedLayout ? savedLayout.h : Math.round(cfg.h * scale),
+    x: initRect.x,
+    y: initRect.y,
+    w: initRect.w,
+    h: initRect.h,
     z: toolkitState.topZ,
+    grid: savedGrid,
     data: savedData ? JSON.parse(JSON.stringify(savedData)) : cfg.data
   });
 
@@ -646,14 +725,22 @@ function closeWidget(id) {
   if (typeof stopToolkitPlaza === 'function') {
     stopToolkitPlaza(id);
   }
+  const hadMax = toolkitState.widgets.some(w => w.maximized);
   const target = toolkitState.widgets.find(w => w.id === id);
   if (target && target.type !== 'memo' && target.type !== 'board' && target.type !== 'qr') {
     if (!toolkitState.savedData) toolkitState.savedData = {};
     if (!toolkitState.savedLayout) toolkitState.savedLayout = {};
     toolkitState.savedData[target.type] = JSON.parse(JSON.stringify(target.data || {}));
-    toolkitState.savedLayout[target.type] = { x: target.x, y: target.y, w: target.w, h: target.h };
+    toolkitState.savedLayout[target.type] = {
+      x: target.x,
+      y: target.y,
+      w: target.w,
+      h: target.h,
+      grid: target.grid ? Object.assign({}, target.grid) : null
+    };
   }
   toolkitState.widgets = toolkitState.widgets.filter(w => w.id !== id);
+  syncDockWithMaximize(hadMax);
   saveToolkitState();
   renderAllWidgets();
 }
@@ -705,10 +792,34 @@ function togglePinWidget(id) {
   renderAllWidgets();
 }
 
+function syncDockWithMaximize(hadMax) {
+  const hasMax = toolkitState.widgets.some(x => x.maximized);
+  if (!hadMax && hasMax) {
+    // 최대화 진입: 원래 숨김 상태를 기억하고 열려 있던 독만 자동 숨김
+    dockPrevHiddenBeforeMax = Boolean(toolkitState.dockHidden);
+    if (!toolkitState.dockHidden) {
+      toolkitState.dockHidden = true;
+      dockAutoHiddenByMax = true;
+    } else {
+      dockAutoHiddenByMax = false;
+    }
+    applyToolkitSettings();
+  } else if (hadMax && !hasMax) {
+    // 모든 최대화 해제/닫기: 자동으로 숨겼던 경우에만 원래 상태로 복귀
+    if (dockAutoHiddenByMax) {
+      toolkitState.dockHidden = dockPrevHiddenBeforeMax;
+      dockAutoHiddenByMax = false;
+      applyToolkitSettings();
+    }
+  }
+}
+
 function toggleMaximizeWidget(id) {
   const w = toolkitState.widgets.find(x => x.id === id);
   if (!w) return;
+  const hadMax = toolkitState.widgets.some(x => x.maximized);
   w.maximized = !w.maximized;
+  syncDockWithMaximize(hadMax);
   saveToolkitState();
   renderAllWidgets();
 }
@@ -785,21 +896,37 @@ function isToolkitGridSnapOn() {
 function getGridMetrics() {
   const settings = toolkitState.settings || {};
   const preset = GRID_PRESETS[settings.gridPreset] || GRID_PRESETS.fine;
-  const pos = settings.dockPosition || 'bottom';
-  const hidden = Boolean(toolkitState.dockHidden);
   const pad = 16;
   const gap = 10;
-  const left = (!hidden && pos === 'left') ? 92 : pad;
-  const right = (!hidden && pos === 'right') ? 92 : pad;
-  const bottom = (!hidden && pos === 'bottom') ? 92 : pad;
-  const top = pad;
-
-  const areaW = Math.max(320, window.innerWidth - left - right);
-  const areaH = Math.max(240, window.innerHeight - top - bottom);
+  const areaW = Math.max(320, window.innerWidth - pad * 2);
+  const areaH = Math.max(240, window.innerHeight - pad * 2);
   const cellW = (areaW - gap * (preset.cols - 1)) / preset.cols;
   const cellH = (areaH - gap * (preset.rows - 1)) / preset.rows;
 
-  return { cols: preset.cols, rows: preset.rows, left, top, areaW, areaH, gap, cellW, cellH };
+  return { cols: preset.cols, rows: preset.rows, left: pad, top: pad, areaW, areaH, gap, cellW, cellH };
+}
+
+function gridToPixelRect(grid) {
+  const g = getGridMetrics();
+  const spanC = Math.min(g.cols, Math.max(1, Math.round(Number(grid.spanC) || 1)));
+  const spanR = Math.min(g.rows, Math.max(1, Math.round(Number(grid.spanR) || 1)));
+  const col = Math.min(g.cols - spanC, Math.max(0, Math.round(Number(grid.col) || 0)));
+  const row = Math.min(g.rows - spanR, Math.max(0, Math.round(Number(grid.row) || 0)));
+
+  // 창을 작게 줄여도 최소 규격(210x150)과 화면 이탈을 방어 (원본 grid 칸 수는 보존)
+  const rawW = Math.round(spanC * g.cellW + (spanC - 1) * g.gap);
+  const rawH = Math.round(spanR * g.cellH + (spanR - 1) * g.gap);
+  const w = Math.min(window.innerWidth - 16, Math.max(210, rawW));
+  const h = Math.min(window.innerHeight - 16, Math.max(150, rawH));
+  const rawX = Math.round(g.left + col * (g.cellW + g.gap));
+  const rawY = Math.round(g.top + row * (g.cellH + g.gap));
+
+  return {
+    x: Math.max(8, Math.min(Math.max(8, window.innerWidth - w - 8), rawX)),
+    y: Math.max(8, Math.min(Math.max(8, window.innerHeight - h - 8), rawY)),
+    w: w,
+    h: h
+  };
 }
 
 function snapRectToGrid(x, y, w, h) {
@@ -813,12 +940,54 @@ function snapRectToGrid(x, y, w, h) {
   const col = Math.min(g.cols - spanC, Math.max(0, Math.round((x - g.left) / (g.cellW + g.gap))));
   const row = Math.min(g.rows - spanR, Math.max(0, Math.round((y - g.top) / (g.cellH + g.gap))));
 
-  return {
-    x: Math.round(g.left + col * (g.cellW + g.gap)),
-    y: Math.round(g.top + row * (g.cellH + g.gap)),
-    w: Math.round(spanC * g.cellW + (spanC - 1) * g.gap),
-    h: Math.round(spanR * g.cellH + (spanR - 1) * g.gap)
-  };
+  const grid = { col, row, spanC, spanR };
+  const px = gridToPixelRect(grid);
+  return { x: px.x, y: px.y, w: px.w, h: px.h, grid: grid };
+}
+
+function reflowGridWidgets(rerenderCanvas = true) {
+  if (!isToolkitGridSnapOn()) return;
+  let changed = false;
+  toolkitState.widgets.forEach(w => {
+    if (w.maximized || !w.grid) return;
+    const px = gridToPixelRect(w.grid);
+    if (w.x !== px.x || w.y !== px.y || w.w !== px.w || w.h !== px.h) {
+      w.x = px.x;
+      w.y = px.y;
+      w.w = px.w;
+      w.h = px.h;
+      changed = true;
+    }
+    const win = document.getElementById('win_' + w.id);
+    if (win) {
+      win.style.left = w.x + 'px';
+      win.style.top = w.y + 'px';
+      win.style.width = w.w + 'px';
+      win.style.height = w.h + 'px';
+    }
+    positionWidgetExternalPanel(w);
+    if (rerenderCanvas && ['wheel', 'race', 'dice'].includes(w.type)) {
+      renderWidgetBody(w);
+    } else if (!rerenderCanvas && w.type === 'race' && typeof syncPinballViewport === 'function') {
+      syncPinballViewport(w);
+    }
+  });
+  if (changed) saveToolkitState();
+}
+
+function resnapAllWidgetsToGrid() {
+  if (!isToolkitGridSnapOn()) return;
+  toolkitState.widgets.forEach(w => {
+    if (w.maximized || !w.grid) return;
+    const snapped = snapRectToGrid(w.x, w.y, w.w, w.h);
+    w.x = snapped.x;
+    w.y = snapped.y;
+    w.w = snapped.w;
+    w.h = snapped.h;
+    w.grid = snapped.grid;
+  });
+  saveToolkitState();
+  renderAllWidgets();
 }
 
 function showGridGuide(rect) {
@@ -922,6 +1091,7 @@ function attachDragAndResize(win, w) {
         w.y = pendingGridRect.y;
         w.w = pendingGridRect.w;
         w.h = pendingGridRect.h;
+        w.grid = pendingGridRect.grid;
         win.style.left = w.x + 'px';
         win.style.top = w.y + 'px';
         win.style.width = w.w + 'px';
@@ -930,6 +1100,8 @@ function attachDragAndResize(win, w) {
         if (sizeChanged && ['wheel', 'race', 'dice'].includes(w.type)) {
           renderWidgetBody(w);
         }
+      } else {
+        w.grid = null;
       }
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -980,11 +1152,14 @@ function attachDragAndResize(win, w) {
         w.y = pendingGridRect.y;
         w.w = pendingGridRect.w;
         w.h = pendingGridRect.h;
+        w.grid = pendingGridRect.grid;
         win.style.left = w.x + 'px';
         win.style.top = w.y + 'px';
         win.style.width = w.w + 'px';
         win.style.height = w.h + 'px';
         positionWidgetExternalPanel(w);
+      } else {
+        w.grid = null;
       }
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -1268,6 +1443,7 @@ function setToolkitGridPreset(presetKey) {
   if (!GRID_PRESETS[presetKey]) return;
   toolkitState.settings.gridPreset = presetKey;
   saveToolkitState();
+  resnapAllWidgetsToGrid();
   renderSettingsModal();
 }
 
