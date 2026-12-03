@@ -81,6 +81,7 @@ let toolkitState = {
   settings: {
     fontScale: 3,
     theme: 'slate',
+    uiTheme: 'light',
     dockPosition: 'bottom',
     favorites: [...DEFAULT_FAVORITES],
     expandRows: 2,
@@ -284,6 +285,7 @@ function applyToolkitSettings() {
   document.body.style.background = theme.bg;
   const isLightTheme = !settings.hasCustomBg && ['lavender', 'cream', 'sky'].includes(settings.theme);
   document.body.setAttribute('data-theme-tone', isLightTheme ? 'light' : 'dark');
+  document.body.setAttribute('data-ui-theme', settings.uiTheme === 'dark' ? 'dark' : 'light');
 
   const bgLayer = document.getElementById('tkBgLayer');
   const bgOverlay = document.getElementById('tkBgOverlay');
@@ -414,9 +416,9 @@ function autoArrangeWidgets() {
     const hidden = Boolean(toolkitState.dockHidden);
     const pad = 16;
     const gap = 14;
-    const leftSafe = (!hidden && pos === 'left') ? 92 : pad;
-    const rightSafe = (!hidden && pos === 'right') ? 92 : pad;
-    const bottomSafe = (!hidden && pos === 'bottom') ? 92 : pad;
+    const leftSafe = (!hidden && pos === 'left') ? 106 : pad;
+    const rightSafe = (!hidden && pos === 'right') ? 106 : pad;
+    const bottomSafe = (!hidden && pos === 'bottom') ? 100 : pad;
 
     const areaW = Math.max(320, window.innerWidth - leftSafe - rightSafe);
     const areaH = Math.max(240, window.innerHeight - pad - bottomSafe);
@@ -468,6 +470,7 @@ function normalizeToolkitSettings(raw) {
   const s = Object.assign({
     fontScale: 3,
     theme: 'slate',
+    uiTheme: 'light',
     dockPosition: 'bottom',
     favorites: [...DEFAULT_FAVORITES],
     expandRows: 2,
@@ -482,6 +485,7 @@ function normalizeToolkitSettings(raw) {
   s.soundEnabled = s.soundEnabled !== false;
   s.gridSnap = s.gridSnap !== false;
   if (!GRID_PRESETS[s.gridPreset]) s.gridPreset = 'fine';
+  if (!['light', 'dark'].includes(s.uiTheme)) s.uiTheme = 'light';
 
   const validTypes = TOOLKIT_TOOLS.map(t => t.type);
   s.favorites = (Array.isArray(s.favorites) ? s.favorites : DEFAULT_FAVORITES)
@@ -840,8 +844,8 @@ function renderAllWidgets() {
   desktop.innerHTML = '';
 
   toolkitState.widgets.forEach(w => {
-    // 다크 캔버스 기반 위젯(시계·핀볼)은 창 헤더까지 다크 프레임으로 일체화
-    const isDarkWin = w.type === 'clock' || w.type === 'race';
+    // 다크 캔버스 기반 위젯(핀볼)은 창 헤더까지 다크 프레임 유지, 시계는 전역 위젯 테마 연동
+    const isDarkWin = w.type === 'race';
     const win = document.createElement('div');
     win.className = 'tk-window' + (w.maximized ? ' maximized' : '') + (isDarkWin ? ' is-dark' : '');
     win.id = 'win_' + w.id;
@@ -876,7 +880,12 @@ function renderAllWidgets() {
         </div>
       </div>
       <div class="tk-win-body" id="body_${w.id}"></div>
-      ${w.maximized ? '' : `<div class="tk-resize-handle" title="드래그하여 창 크기 조절">${TK_ICONS.resize}</div>`}
+      ${w.maximized ? '' : `
+        <div class="tk-resize-corner nw" data-dir="nw" title="크기 조절"></div>
+        <div class="tk-resize-corner ne" data-dir="ne" title="크기 조절"></div>
+        <div class="tk-resize-corner sw" data-dir="sw" title="크기 조절"></div>
+        <div class="tk-resize-corner se" data-dir="se" title="크기 조절"></div>
+      `}
     `;
 
     win.addEventListener('pointerdown', () => bringToFront(w.id));
@@ -899,10 +908,10 @@ function getGridMetrics() {
   const pos = ['bottom', 'left', 'right'].includes(settings.dockPosition) ? settings.dockPosition : 'bottom';
   const pad = 16;
   const gap = 10;
-  // 즐겨찾기 1줄 독 영역(92px)을 숨김 여부와 무관하게 항상 제외해 조작 가림 및 흔들림 방지
-  const left = pos === 'left' ? 92 : pad;
-  const right = pos === 'right' ? 92 : pad;
-  const bottom = pos === 'bottom' ? 92 : pad;
+  // 즐겨찾기 1줄 독 영역 + 16px 균형 간격(하단 100px, 좌·우 106px) 상시 확보
+  const left = pos === 'left' ? 106 : pad;
+  const right = pos === 'right' ? 106 : pad;
+  const bottom = pos === 'bottom' ? 100 : pad;
   const top = pad;
 
   const areaW = Math.max(320, window.innerWidth - left - right);
@@ -1033,7 +1042,7 @@ function hideGridGuide() {
 
 function attachDragAndResize(win, w) {
   const header = win.querySelector('.tk-win-header');
-  const resizeHandle = win.querySelector('.tk-resize-handle');
+  const resizeCorners = win.querySelectorAll('.tk-resize-corner');
 
   header.addEventListener('pointerdown', (e) => {
     if (w.maximized) return;
@@ -1119,63 +1128,100 @@ function attachDragAndResize(win, w) {
     window.addEventListener('pointerup', onUp);
   });
 
-  if (resizeHandle) resizeHandle.addEventListener('pointerdown', (e) => {
-    if (w.maximized) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const origW = w.w;
-    const origH = w.h;
-    let pendingGridRect = null;
+  resizeCorners.forEach(corner => {
+    corner.addEventListener('pointerdown', (e) => {
+      if (w.maximized) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const dir = corner.dataset.dir || 'se';
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origX = w.x;
+      const origY = w.y;
+      const origW = w.w;
+      const origH = w.h;
+      const minW = 210;
+      const minH = 150;
+      let pendingGridRect = null;
+      corner.classList.add('dragging');
 
-    const onMove = (ev) => {
-      w.w = Math.max(190, origW + (ev.clientX - startX));
-      w.h = Math.max(140, origH + (ev.clientY - startY));
-      win.style.width = w.w + 'px';
-      win.style.height = w.h + 'px';
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        let nx = origX;
+        let ny = origY;
+        let nw = origW;
+        let nh = origH;
 
-      if (isToolkitGridSnapOn() && !ev.shiftKey) {
-        pendingGridRect = snapRectToGrid(w.x, w.y, w.w, w.h);
-        showGridGuide(pendingGridRect);
-      } else {
-        pendingGridRect = null;
-        hideGridGuide();
-      }
+        if (dir.includes('e')) {
+          nw = Math.max(minW, Math.min(window.innerWidth - origX, origW + dx));
+        }
+        if (dir.includes('w')) {
+          const rightEdge = origX + origW;
+          nx = Math.max(0, Math.min(rightEdge - minW, origX + dx));
+          nw = rightEdge - nx;
+        }
+        if (dir.includes('s')) {
+          nh = Math.max(minH, Math.min(window.innerHeight - origY, origH + dy));
+        }
+        if (dir.includes('n')) {
+          const bottomEdge = origY + origH;
+          ny = Math.max(0, Math.min(bottomEdge - minH, origY + dy));
+          nh = bottomEdge - ny;
+        }
 
-      if (w.type === 'dice' && !w._rolling) {
-        renderWidgetBody(w);
-      }
-      if (w.type === 'race' && typeof syncPinballViewport === 'function') {
-        syncPinballViewport(w);
-      }
-      positionWidgetExternalPanel(w);
-    };
-
-    const onUp = () => {
-      hideGridGuide();
-      if (pendingGridRect) {
-        w.x = pendingGridRect.x;
-        w.y = pendingGridRect.y;
-        w.w = pendingGridRect.w;
-        w.h = pendingGridRect.h;
-        w.grid = pendingGridRect.grid;
+        w.x = Math.round(nx);
+        w.y = Math.round(ny);
+        w.w = Math.round(nw);
+        w.h = Math.round(nh);
         win.style.left = w.x + 'px';
         win.style.top = w.y + 'px';
         win.style.width = w.w + 'px';
         win.style.height = w.h + 'px';
-        positionWidgetExternalPanel(w);
-      } else {
-        w.grid = null;
-      }
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      if (['wheel', 'race', 'dice'].includes(w.type)) renderWidgetBody(w);
-      saveToolkitState();
-    };
 
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+        if (isToolkitGridSnapOn() && !ev.shiftKey) {
+          pendingGridRect = snapRectToGrid(w.x, w.y, w.w, w.h);
+          showGridGuide(pendingGridRect);
+        } else {
+          pendingGridRect = null;
+          hideGridGuide();
+        }
+
+        if (w.type === 'dice' && !w._rolling) {
+          renderWidgetBody(w);
+        }
+        if (w.type === 'race' && typeof syncPinballViewport === 'function') {
+          syncPinballViewport(w);
+        }
+        positionWidgetExternalPanel(w);
+      };
+
+      const onUp = () => {
+        corner.classList.remove('dragging');
+        hideGridGuide();
+        if (pendingGridRect) {
+          w.x = pendingGridRect.x;
+          w.y = pendingGridRect.y;
+          w.w = pendingGridRect.w;
+          w.h = pendingGridRect.h;
+          w.grid = pendingGridRect.grid;
+          win.style.left = w.x + 'px';
+          win.style.top = w.y + 'px';
+          win.style.width = w.w + 'px';
+          win.style.height = w.h + 'px';
+          positionWidgetExternalPanel(w);
+        } else {
+          w.grid = null;
+        }
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (['wheel', 'race', 'dice'].includes(w.type)) renderWidgetBody(w);
+        saveToolkitState();
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
   });
 }
 
@@ -1320,6 +1366,15 @@ function renderSettingsModal() {
     const isFav = favs.includes(t.type);
     return `<button class="tk-fav-chip ${isFav ? 'active' : ''}" onclick="toggleFavoriteTool('${t.type}')">${t.label}</button>`;
   }).join('');
+
+  const uiThemeEl = document.getElementById('tkUiThemeBtns');
+  if (uiThemeEl) {
+    const isDark = settings.uiTheme === 'dark';
+    uiThemeEl.innerHTML = `
+      <button class="tk-seg-btn ${!isDark ? 'active' : ''}" onclick="setToolkitUiTheme('light')">라이트 (화이트)</button>
+      <button class="tk-seg-btn ${isDark ? 'active' : ''}" onclick="setToolkitUiTheme('dark')">다크 (슬레이트)</button>
+    `;
+  }
 
   const avEl = document.getElementById('tkAvatarModeBtns');
   if (avEl) {
@@ -1518,6 +1573,13 @@ function setFontScale(level) {
   applyToolkitSettings();
   saveToolkitState();
   renderAllWidgets();
+  renderSettingsModal();
+}
+
+function setToolkitUiTheme(mode) {
+  toolkitState.settings.uiTheme = mode === 'dark' ? 'dark' : 'light';
+  applyToolkitSettings();
+  saveToolkitState();
   renderSettingsModal();
 }
 
