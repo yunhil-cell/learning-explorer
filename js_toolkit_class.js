@@ -427,6 +427,7 @@ function runTeamPick(id) {
 
       curW.data.teamGroups[tIdx].push(name);
       curW._lastAddedKey = `${tIdx}_${curW.data.teamGroups[tIdx].length - 1}`;
+      if (typeof playToolkitSfx === 'function') playToolkitSfx('pop');
       renderWidgetBody(curW);
 
       if (isLast) {
@@ -435,6 +436,7 @@ function runTeamPick(id) {
           if (!doneW) return;
           doneW._teamPicking = false;
           doneW._lastAddedKey = '';
+          if (typeof playToolkitSfx === 'function') playToolkitSfx('fanfare');
           saveToolkitState();
           renderWidgetBody(doneW);
         }, 280));
@@ -502,6 +504,7 @@ function runRandomPick(id) {
         nextCard.classList.add('scanning');
         nextCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
+      if (typeof playToolkitSfx === 'function') playToolkitSfx('tick');
       prevIdx = nextIdx;
     }, elapsed));
   });
@@ -510,6 +513,7 @@ function runRandomPick(id) {
     w.data.picked = picked.concat(activeList[finalIdx].name);
     w.data.lastWinner = activeList[finalIdx].name;
     w._picking = false;
+    if (typeof playToolkitSfx === 'function') playToolkitSfx('fanfare');
     saveToolkitState();
     renderWidgetBody(w);
   }, elapsed + 420));
@@ -547,6 +551,7 @@ function shuffleCapsules(id) {
   w.data.capsuleShuffled = true;
   w.data.capsulePopup = '';
   w._shuffling = true;
+  if (typeof playToolkitSfx === 'function') playToolkitSfx('shuffle');
   saveToolkitState();
   renderWidgetBody(w);
 
@@ -563,6 +568,7 @@ function openCapsuleCard(id, name) {
   if (w.data.capsuleOpened.includes(name)) return;
   w.data.capsuleOpened.push(name);
   w.data.capsulePopup = name;
+  if (typeof playToolkitSfx === 'function') playToolkitSfx('fanfare');
   saveToolkitState();
   renderWidgetBody(w);
 }
@@ -696,7 +702,7 @@ function renderRaceBody(w, body) {
               <span style="font-size:1.05em; color:#FBBF24; font-weight:bold;">최종 순위 (${targetRank === 'last' ? '꼴찌' : `${targetRank}등`} 당첨: ${escapeTkHtml(w.data.winner)})</span>
               <button class="tk-win-close" style="color:#CBD5E1; font-size:1.4em;" onclick="closePinballResult('${w.id}')">&times;</button>
             </div>
-            <div class="tk-pinball-result-grid" style="grid-template-rows:repeat(${resultRows}, minmax(0, 1fr));">${resultItemsHtml}</div>
+            <div class="tk-pinball-result-grid" style="--res-rows:${resultRows}; grid-template-rows:repeat(${resultRows}, minmax(0, 1fr));">${resultItemsHtml}</div>
           </div>
         ` : ''}
       </div>
@@ -827,6 +833,8 @@ function createZigzagPinballWorld(engine, participants) {
   makeWindmill(360, 1270, 130, -0.065);
   makeWindmill(360, 1780, 125, 0.06);
   makeWindmill(360, 2030, 115, -0.07);
+  // 결승선(y=2470) 직전 최후의 미니 회전 풍차 (막판 역전 변수)
+  makeWindmill(360, 2395, 90, 0.085);
 
   // 좌우 왕복 무빙 블록 2개 (진로 교란 변수)
   const movers = [];
@@ -1145,6 +1153,9 @@ function startPinballRace(id) {
           m.finished = true;
           curRt.finished.push(m.studentName);
           curRt.lastProgressTime = Date.now();
+          if (curRt.finished.length <= 3 && typeof playToolkitSfx === 'function') {
+            playToolkitSfx('pop');
+          }
         }
       });
     }
@@ -1191,6 +1202,7 @@ function startPinballRace(id) {
       curRt.running = false;
       curW.data.results = curRt.finished.slice();
       curW.data.winner = curRt.finished[pickIdx] || '';
+      if (typeof playToolkitSfx === 'function') playToolkitSfx('fanfare');
       saveToolkitState();
       renderWidgetBody(curW);
       return;
@@ -1424,6 +1436,7 @@ function spinWheel(id) {
   if (cv) cv.style.transform = `rotate(${w.data.angle}deg)`;
 
   let rafId = null;
+  let lastTickIdx = -1;
   const trackPointer = () => {
     if (!w._spinning) return;
     const liveEl = document.getElementById('whl_live_' + id);
@@ -1437,6 +1450,10 @@ function spinWheel(id) {
         const curDeg = (Math.atan2(b, a) * (180 / Math.PI) + 360) % 360;
         const idx = getWheelPointerIndex(curDeg, items.length);
         if (idx >= 0) {
+          if (idx !== lastTickIdx) {
+            if (lastTickIdx !== -1 && typeof playToolkitSfx === 'function') playToolkitSfx('tick');
+            lastTickIdx = idx;
+          }
           liveEl.innerText = items[idx];
           liveEl.style.background = WHEEL_COLORS[idx % WHEEL_COLORS.length];
         }
@@ -1452,6 +1469,7 @@ function spinWheel(id) {
     w.data.winner = items[winIdx];
     w.data.winnerIdx = winIdx;
     w._spinning = false;
+    if (typeof playToolkitSfx === 'function') playToolkitSfx('fanfare');
     saveToolkitState();
     renderWidgetBody(w);
   }, 4050);
@@ -1959,15 +1977,25 @@ function shuffleSeats(id) {
 
   const rt = { active: true, countdown: 3, revealed: new Set(), timers: [] };
   seatRevealRuntime[id] = rt;
+  if (typeof playToolkitSfx === 'function') playToolkitSfx('countdown');
   renderWidgetBody(w);
 
-  rt.timers.push(setTimeout(() => { rt.countdown = 2; renderWidgetBody(w); }, 750));
-  rt.timers.push(setTimeout(() => { rt.countdown = 1; renderWidgetBody(w); }, 1500));
+  rt.timers.push(setTimeout(() => {
+    rt.countdown = 2;
+    if (typeof playToolkitSfx === 'function') playToolkitSfx('countdown');
+    renderWidgetBody(w);
+  }, 750));
+  rt.timers.push(setTimeout(() => {
+    rt.countdown = 1;
+    if (typeof playToolkitSfx === 'function') playToolkitSfx('countdown');
+    renderWidgetBody(w);
+  }, 1500));
   rt.timers.push(setTimeout(() => {
     rt.countdown = 0;
     if (revealMode === 'all') {
       rt.active = false;
       delete seatRevealRuntime[id];
+      if (typeof playToolkitSfx === 'function') playToolkitSfx('fanfare');
       renderWidgetBody(w);
     } else {
       renderWidgetBody(w);
@@ -1977,6 +2005,9 @@ function shuffleSeats(id) {
           if (step === revealTargets.length - 1) {
             rt.active = false;
             delete seatRevealRuntime[id];
+            if (typeof playToolkitSfx === 'function') playToolkitSfx('fanfare');
+          } else if (typeof playToolkitSfx === 'function') {
+            playToolkitSfx('pop');
           }
           renderWidgetBody(w);
         }, (step + 1) * 320));

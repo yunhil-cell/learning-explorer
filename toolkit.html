@@ -2212,19 +2212,26 @@
     .tk-pinball-result-item {
       background: rgba(30, 41, 59, 0.85);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 9px;
-      padding: 4px;
+      border-radius: 10px;
+      padding: 6px 8px;
       color: #F8FAFC;
-      font-size: clamp(11px, 2.5cqh, 22px);
+      font-size: clamp(13px, min(3.2cqw, calc(34cqh / var(--res-rows, 6))), 46px);
+      line-height: 1.15;
       font-variant-numeric: tabular-nums;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 3px;
       word-break: keep-all;
       min-height: 0;
       overflow: hidden;
+    }
+    .tk-pinball-result-item b {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .tk-pinball-result-item.target {
       background: rgba(245, 158, 11, 0.16);
@@ -3063,6 +3070,11 @@
       <div class="tk-set-sec">
         <div class="tk-set-title">학생 아바타·칭호 표시 (뽑기 등)</div>
         <div id="tkAvatarModeBtns" class="tk-seg-group"></div>
+      </div>
+
+      <div class="tk-set-sec">
+        <div class="tk-set-title">활동 효과음 (뽑기·돌림판·핀볼·주사위)</div>
+        <div id="tkSoundModeBtns" class="tk-seg-group"></div>
       </div>
 
       <div class="tk-set-sec">

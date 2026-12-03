@@ -77,6 +77,7 @@ let toolkitState = {
     favorites: [...DEFAULT_FAVORITES],
     expandRows: 2,
     showAvatar: true,
+    soundEnabled: true,
     bgOverlay: 25,
     hasCustomBg: false
   },
@@ -422,10 +423,12 @@ function normalizeToolkitSettings(raw) {
     favorites: [...DEFAULT_FAVORITES],
     expandRows: 2,
     showAvatar: true,
+    soundEnabled: true,
     bgOverlay: 25,
     hasCustomBg: false
   }, raw || {});
   s.showAvatar = s.showAvatar !== false;
+  s.soundEnabled = s.soundEnabled !== false;
 
   const validTypes = TOOLKIT_TOOLS.map(t => t.type);
   s.favorites = (Array.isArray(s.favorites) ? s.favorites : DEFAULT_FAVORITES)
@@ -1011,6 +1014,15 @@ function renderSettingsModal() {
     `;
   }
 
+  const sndEl = document.getElementById('tkSoundModeBtns');
+  if (sndEl) {
+    const sndOn = settings.soundEnabled !== false;
+    sndEl.innerHTML = `
+      <button class="tk-seg-btn ${sndOn ? 'active' : ''}" onclick="setToolkitSound(true)">ON (효과음 켜기)</button>
+      <button class="tk-seg-btn ${!sndOn ? 'active' : ''}" onclick="setToolkitSound(false)">OFF (무음)</button>
+    `;
+  }
+
   let fHtml = '';
   for (let lv = 1; lv <= 5; lv++) {
     const active = Number(settings.fontScale) === lv;
@@ -1083,6 +1095,64 @@ function setShowAvatar(show) {
   toolkitState.widgets.forEach(w => {
     if (w.type === 'pick') renderWidgetBody(w);
   });
+}
+
+function isToolkitSoundOn() {
+  return !(toolkitState.settings && toolkitState.settings.soundEnabled === false);
+}
+
+function setToolkitSound(on) {
+  toolkitState.settings.soundEnabled = Boolean(on);
+  saveToolkitState();
+  renderSettingsModal();
+  if (on) playToolkitSfx('pop');
+}
+
+function playToolkitSfx(kind) {
+  if (!isToolkitSoundOn()) return;
+  try {
+    const ctx = typeof getTimerAudioCtx === 'function' ? getTimerAudioCtx() : null;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const note = (freq, offset, dur, wave = 'sine', peak = 0.2, endFreq = null) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now + offset);
+      if (endFreq) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + offset + dur);
+      }
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(peak, now + offset + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.02);
+    };
+
+    if (kind === 'tick') {
+      note(920, 0, 0.045, 'triangle', 0.14, 620);
+    } else if (kind === 'pop') {
+      note(520, 0, 0.08, 'sine', 0.18, 780);
+    } else if (kind === 'countdown') {
+      note(660, 0, 0.14, 'triangle', 0.22);
+    } else if (kind === 'shuffle') {
+      [0, 0.09, 0.18, 0.27, 0.36].forEach((t, i) => {
+        note(440 + i * 55, t, 0.06, 'triangle', 0.13);
+      });
+    } else if (kind === 'fanfare') {
+      // 밝은 4음 상승 팡파레 (C5 - E5 - G5 - C6)
+      note(523.25, 0.00, 0.14, 'triangle', 0.22);
+      note(659.25, 0.10, 0.14, 'triangle', 0.22);
+      note(783.99, 0.20, 0.16, 'triangle', 0.24);
+      note(1046.50, 0.31, 0.45, 'triangle', 0.26);
+      note(523.25, 0.31, 0.42, 'sine', 0.14);
+    }
+  } catch (e) {
+    console.warn('효과음 재생 불가:', e);
+  }
 }
 
 function setFontScale(level) {

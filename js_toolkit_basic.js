@@ -954,6 +954,7 @@ function setDiceCount(id, count) {
 }
 
 function playDiceRollSound(count = 1) {
+  if (typeof isToolkitSoundOn === 'function' && !isToolkitSoundOn()) return;
   try {
     const ctx = getTimerAudioCtx();
     if (!ctx) return;
