@@ -91,9 +91,10 @@ function renderTimerBody(w, body) {
   }
   const rt = timerRuntime[w.id];
   const isTimer = w.data.mode !== 'stopwatch';
-  const curTotal = Number(w.data.totalSec) || 300;
-  const curMin = Math.floor(curTotal / 60);
-  const curSec = curTotal % 60;
+  const curTotal = Number(w.data.totalSec) || 0;
+  const dispSec = Math.ceil(Math.max(0, rt.remainMs) / 1000);
+  const dispMinStr = String(Math.floor(dispSec / 60)).padStart(2, '0');
+  const dispSecStr = String(dispSec % 60).padStart(2, '0');
 
   const warnOn = Boolean(w.data.warnEnabled);
   const warnBefore = Math.max(1, Number(w.data.warnBeforeSec ?? 10) || 10);
@@ -102,7 +103,7 @@ function renderTimerBody(w, body) {
   const endDur = Math.max(1, Number(w.data.endDurationSec ?? 3) || 3);
   const endSound = w.data.endSound || 'chime';
 
-  const bar = getTimerBarState(rt.remainMs, curTotal);
+  const bar = getTimerBarState(rt.remainMs, curTotal || 1);
   const timerStateCls = rt.ended
     ? 'ended'
     : (isTimer && rt.running && rt.remainMs > 0
@@ -118,6 +119,32 @@ function renderTimerBody(w, body) {
     ` : '';
   }
 
+  const upSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+  const downSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  const checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  const displayInnerHtml = (isTimer && !rt.running)
+    ? `
+      <div class="tk-tm-editor" title="숫자를 클릭해 직접 입력하거나 화살표로 조절하세요">
+        <div class="tk-tm-col">
+          <button class="tk-tm-step" onclick="stepTimerUnit('${w.id}', 'min', 1)" title="1분 증가">${upSvg}</button>
+          <input id="tm_in_m_${w.id}" class="tk-tm-input" type="text" inputmode="numeric" maxlength="2" value="${dispMinStr}"
+            onfocus="this.select()" onchange="commitDirectTimerInput('${w.id}')"
+            onkeydown="if(event.key==='Enter'){this.blur();} else if(event.key==='ArrowUp'){event.preventDefault();stepTimerUnit('${w.id}','min',1);} else if(event.key==='ArrowDown'){event.preventDefault();stepTimerUnit('${w.id}','min',-1);}">
+          <button class="tk-tm-step" onclick="stepTimerUnit('${w.id}', 'min', -1)" title="1분 감소">${downSvg}</button>
+        </div>
+        <span class="tk-tm-colon">:</span>
+        <div class="tk-tm-col">
+          <button class="tk-tm-step" onclick="stepTimerUnit('${w.id}', 'sec', 10)" title="10초 증가">${upSvg}</button>
+          <input id="tm_in_s_${w.id}" class="tk-tm-input" type="text" inputmode="numeric" maxlength="2" value="${dispSecStr}"
+            onfocus="this.select()" onchange="commitDirectTimerInput('${w.id}')"
+            onkeydown="if(event.key==='Enter'){this.blur();} else if(event.key==='ArrowUp'){event.preventDefault();stepTimerUnit('${w.id}','sec',10);} else if(event.key==='ArrowDown'){event.preventDefault();stepTimerUnit('${w.id}','sec',-10);}">
+          <button class="tk-tm-step" onclick="stepTimerUnit('${w.id}', 'sec', -10)" title="10초 감소">${downSvg}</button>
+        </div>
+      </div>
+    `
+    : `<span id="tm_txt_${w.id}">${isTimer ? formatSecDisplay(rt.remainMs) : formatMsDisplay(rt.elapsedMs)}</span>`;
+
   body.innerHTML = `
     <div class="tk-timer-wrap">
       <div class="tk-timer-top">
@@ -127,7 +154,7 @@ function renderTimerBody(w, body) {
         </div>
       </div>
       <div id="tm_disp_${w.id}" class="tk-timer-display ${timerStateCls}">
-        <span id="tm_txt_${w.id}">${isTimer ? formatSecDisplay(rt.remainMs) : formatMsDisplay(rt.elapsedMs)}</span>
+        ${displayInnerHtml}
         ${isTimer ? `
           <div class="tk-timer-progress">
             <div id="tm_bar_${w.id}" class="tk-timer-progress-bar" style="width:${bar.pct}%; background:${bar.color};"></div>
@@ -142,60 +169,73 @@ function renderTimerBody(w, body) {
   `;
 
   if (typeof syncWidgetExternalPanel === 'function') {
+    const warnBeforeOpts = [5, 10, 15, 30, 60];
+    if (!warnBeforeOpts.includes(warnBefore)) warnBeforeOpts.push(warnBefore);
+    warnBeforeOpts.sort((a, b) => a - b);
+
+    const durOpts = [1, 3, 5, 10];
+    const warnDurList = durOpts.includes(warnDur) ? durOpts : [...durOpts, warnDur].sort((a, b) => a - b);
+    const endDurList = durOpts.includes(endDur) ? durOpts : [...durOpts, endDur].sort((a, b) => a - b);
+
+    const presets = [1, 2, 3, 5, 10, 15, 20, 30, 40];
+    const presetHtml = presets.map(m =>
+      `<button class="tk-tm-preset-btn ${curTotal === m * 60 ? 'active' : ''}" onclick="setTimerPreset('${w.id}', ${m * 60})">${m}분</button>`
+    ).join('');
+
     const extHtml = `
       <div class="tk-ext-sec">
-        <div class="tk-ext-label">시간 설정</div>
-        <div class="tk-ext-row" style="justify-content:center;">
-          <input id="tm_min_${w.id}" class="tk-ext-input num" type="number" min="0" max="99" value="${curMin}">
-          <b>분</b>
-          <input id="tm_sec_${w.id}" class="tk-ext-input num" type="number" min="0" max="59" value="${curSec}">
-          <b>초</b>
-          <button class="tk-mini-btn primary" onclick="applyCustomTimer('${w.id}')">적용</button>
+        <div class="tk-ext-label">알람 설정</div>
+        <button class="tk-tm-toggle-row ${warnOn ? 'warn-on' : ''}" onclick="toggleTimerAlarm('${w.id}', 'warn')">
+          <span class="tk-tm-toggle-left">
+            <span class="tk-tm-check">${checkSvg}</span>
+            <span>종료 경고음</span>
+          </span>
+          <span style="font-size:0.74em; font-weight:700; color:${warnOn ? '#B45309' : 'var(--tk-text-muted)'};">${warnOn ? `${warnBefore}초 전` : 'OFF'}</span>
+        </button>
+        <div class="tk-tm-sub-row ${warnOn ? '' : 'is-dim'}">
+          <select class="tk-board-select" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300); renderWidgetBody(toolkitState.widgets.find(x=>x.id==='${w.id}'));">
+            ${warnBeforeOpts.map(v => `<option value="${v}" ${warnBefore === v ? 'selected' : ''}>${v >= 60 ? `${v / 60}분 전` : `${v}초 전`}</option>`).join('')}
+          </select>
+          <select class="tk-board-select" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)">
+            ${warnDurList.map(v => `<option value="${v}" ${warnDur === v ? 'selected' : ''}>${v}초 지속</option>`).join('')}
+          </select>
         </div>
-        <div class="tk-ext-btn-row">
-          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 60)">1분</button>
-          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 180)">3분</button>
-          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 300)">5분</button>
-          <button class="tk-mini-btn" onclick="setTimerPreset('${w.id}', 600)">10분</button>
+        <button class="tk-tm-toggle-row ${endOn ? 'on' : ''}" onclick="toggleTimerAlarm('${w.id}', 'end')">
+          <span class="tk-tm-toggle-left">
+            <span class="tk-tm-check">${checkSvg}</span>
+            <span>종료음</span>
+          </span>
+          <span style="font-size:0.74em; font-weight:700; color:${endOn ? 'var(--tk-accent)' : 'var(--tk-text-muted)'};">${endOn ? 'ON' : 'OFF'}</span>
+        </button>
+        <div class="tk-tm-sub-row ${endOn ? '' : 'is-dim'}">
+          <select class="tk-board-select" onchange="updateTimerSound('${w.id}', this.value)">
+            <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
+            <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
+            <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
+            <option value="cuckoo" ${endSound === 'cuckoo' ? 'selected' : ''}>뻐꾹시계</option>
+          </select>
+          <select class="tk-board-select" style="flex:0.8;" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)">
+            ${endDurList.map(v => `<option value="${v}" ${endDur === v ? 'selected' : ''}>${v}초</option>`).join('')}
+          </select>
+          <button class="tk-mini-btn" style="padding:5px 8px;" onclick="previewTimerSound('${w.id}')">듣기</button>
         </div>
       </div>
       <div class="tk-ext-sec">
-        <div class="tk-ext-sec-head">
-          <span class="tk-ext-label">경고 알람</span>
-          <button class="tk-mini-btn ${warnOn ? 'warn' : ''}" onclick="toggleTimerAlarm('${w.id}', 'warn')">${warnOn ? 'ON' : 'OFF'}</button>
-        </div>
-        <div class="tk-ext-stack">
-          <div class="tk-ext-row">
-            <span>종료</span>
-            <input class="tk-ext-input num" type="number" min="1" max="300" value="${warnBefore}" onchange="updateTimerAlarmVal('${w.id}', 'warnBeforeSec', this.value, 1, 300)">
-            <span>초 전부터</span>
-          </div>
-          <div class="tk-ext-row">
-            <input class="tk-ext-input num" type="number" min="1" max="30" value="${warnDur}" onchange="updateTimerAlarmVal('${w.id}', 'warnDurationSec', this.value, 1, 30)">
-            <span>초간 울림</span>
-          </div>
-        </div>
+        <div class="tk-ext-label">빠른 시간 설정</div>
+        <div class="tk-tm-preset-grid">${presetHtml}</div>
       </div>
       <div class="tk-ext-sec">
         <div class="tk-ext-sec-head">
-          <span class="tk-ext-label">종료 알람</span>
-          <button class="tk-mini-btn ${endOn ? 'primary' : ''}" onclick="toggleTimerAlarm('${w.id}', 'end')">${endOn ? 'ON' : 'OFF'}</button>
+          <span class="tk-ext-label">시간 증감</span>
+          <span style="font-size:0.7em; color:var(--tk-text-muted);">실행 중에도 가능</span>
         </div>
-        <div class="tk-ext-stack">
-          <div class="tk-ext-row">
-            <input class="tk-ext-input num" type="number" min="1" max="30" value="${endDur}" onchange="updateTimerAlarmVal('${w.id}', 'endDurationSec', this.value, 1, 30)">
-            <span>초 동안</span>
-          </div>
-          <div class="tk-ext-row">
-            <select class="tk-board-select" style="flex:1; min-width:96px; min-height:32px;" onchange="updateTimerSound('${w.id}', this.value)">
-              <option value="chime" ${endSound === 'chime' ? 'selected' : ''}>차임벨</option>
-              <option value="dingdong" ${endSound === 'dingdong' ? 'selected' : ''}>딩동댕</option>
-              <option value="beep" ${endSound === 'beep' ? 'selected' : ''}>전자비프</option>
-              <option value="cuckoo" ${endSound === 'cuckoo' ? 'selected' : ''}>뻐꾹시계</option>
-            </select>
-            <span>재생하기</span>
-            <button class="tk-mini-btn" onclick="previewTimerSound('${w.id}')">듣기</button>
-          </div>
+        <div class="tk-tm-delta-grid">
+          <button class="tk-tm-delta-btn" onclick="adjustRunningTimer('${w.id}', 60)"><span class="tk-tm-delta-dot plus">+</span>1분</button>
+          <button class="tk-tm-delta-btn" onclick="adjustRunningTimer('${w.id}', 300)"><span class="tk-tm-delta-dot plus">+</span>5분</button>
+          <button class="tk-tm-delta-btn" onclick="adjustRunningTimer('${w.id}', 600)"><span class="tk-tm-delta-dot plus">+</span>10분</button>
+          <button class="tk-tm-delta-btn" onclick="adjustRunningTimer('${w.id}', -60)"><span class="tk-tm-delta-dot minus">-</span>1분</button>
+          <button class="tk-tm-delta-btn" onclick="adjustRunningTimer('${w.id}', -300)"><span class="tk-tm-delta-dot minus">-</span>5분</button>
+          <button class="tk-tm-delta-btn" onclick="adjustRunningTimer('${w.id}', -600)"><span class="tk-tm-delta-dot minus">-</span>10분</button>
         </div>
       </div>
     `;
@@ -203,8 +243,8 @@ function renderTimerBody(w, body) {
       open: Boolean(isTimer && w.data.showSettings),
       title: '타이머 설정',
       onCloseCode: `toggleTimerSettings('${w.id}')`,
-      defaultW: 340,
-      defaultH: 465,
+      defaultW: 320,
+      defaultH: 500,
       html: extHtml
     });
   }
@@ -250,11 +290,95 @@ function previewTimerSound(id) {
   playAlarmTone(w.data.endSound || 'chime');
 }
 
-function applyCustomTimer(id) {
-  const m = Math.max(0, Number(document.getElementById('tm_min_' + id)?.value) || 0);
-  const s = Math.max(0, Math.min(59, Number(document.getElementById('tm_sec_' + id)?.value) || 0));
-  const total = Math.max(1, m * 60 + s);
-  setTimerPreset(id, total);
+function commitDirectTimerInput(id, silent = false) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  const rt = timerRuntime[id];
+  const mEl = document.getElementById('tm_in_m_' + id);
+  const sEl = document.getElementById('tm_in_s_' + id);
+  if (!w || !rt || !mEl || !sEl || rt.running) return;
+
+  const m = Math.min(99, Math.max(0, parseInt(String(mEl.value).replace(/\D/g, ''), 10) || 0));
+  const s = Math.min(59, Math.max(0, parseInt(String(sEl.value).replace(/\D/g, ''), 10) || 0));
+  const total = m * 60 + s;
+
+  w.data.totalSec = total;
+  rt.remainMs = total * 1000;
+  rt.ended = false;
+  saveToolkitState();
+  if (!silent) renderWidgetBody(w);
+}
+
+function stepTimerUnit(id, unit, delta) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  const rt = timerRuntime[id];
+  if (!w || !rt || rt.running) return;
+
+  commitDirectTimerInput(id, true);
+  const curTotal = Math.ceil(Math.max(0, rt.remainMs) / 1000);
+  let m = Math.floor(curTotal / 60);
+  let s = curTotal % 60;
+
+  if (unit === 'min') {
+    m = Math.min(99, Math.max(0, m + delta));
+  } else {
+    s = s + delta;
+    if (s >= 60) s = 0;
+    else if (s < 0) s = 50;
+  }
+
+  const total = m * 60 + s;
+  stopTimerAlarms(id);
+  w.data.totalSec = total;
+  rt.remainMs = total * 1000;
+  rt.ended = false;
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
+function adjustRunningTimer(id, deltaSec) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  const rt = timerRuntime[id];
+  if (!w || !rt || w.data.mode === 'stopwatch') return;
+
+  if (!rt.running) {
+    commitDirectTimerInput(id, true);
+    const curSec = Math.ceil(Math.max(0, rt.remainMs) / 1000);
+    const nextSec = Math.min(5999, Math.max(0, curSec + deltaSec));
+    stopTimerAlarms(id);
+    w.data.totalSec = nextSec;
+    rt.remainMs = nextSec * 1000;
+    rt.ended = false;
+    saveToolkitState();
+    renderWidgetBody(w);
+    return;
+  }
+
+  const nextMs = Math.min(5999 * 1000, Math.max(1000, rt.remainMs + deltaSec * 1000));
+  rt.remainMs = nextMs;
+  if (nextMs > (Number(w.data.totalSec) || 1) * 1000) {
+    w.data.totalSec = Math.ceil(nextMs / 1000);
+  }
+  const warnBeforeSec = Math.max(1, Number(w.data.warnBeforeSec ?? 10) || 10);
+  if (Boolean(w.data.warnEnabled) && rt.remainMs > warnBeforeSec * 1000) {
+    rt.warnTriggered = false;
+  }
+
+  const txt = document.getElementById('tm_txt_' + id);
+  const barEl = document.getElementById('tm_bar_' + id);
+  const disp = document.getElementById('tm_disp_' + id);
+  if (txt) txt.innerHTML = formatSecDisplay(rt.remainMs);
+  if (barEl) {
+    const bar = getTimerBarState(rt.remainMs, w.data.totalSec || 1);
+    barEl.style.width = bar.pct + '%';
+    barEl.style.background = bar.color;
+  }
+  if (disp) {
+    const isUrgent = rt.remainMs <= 10000;
+    const isWarn = rt.remainMs > 10000 && rt.remainMs <= 30000;
+    disp.classList.toggle('is-urgent', isUrgent);
+    disp.classList.toggle('is-warn', isWarn);
+  }
+  saveToolkitState();
 }
 
 function switchTimerMode(id, mode) {
@@ -294,6 +418,17 @@ function toggleTimerRun(id) {
     rt.running = false;
     renderWidgetBody(w);
     return;
+  }
+
+  if (w.data.mode !== 'stopwatch') {
+    commitDirectTimerInput(id, true);
+    if (rt.remainMs <= 0) {
+      if ((Number(w.data.totalSec) || 0) > 0) {
+        rt.remainMs = Number(w.data.totalSec) * 1000;
+      } else {
+        return;
+      }
+    }
   }
 
   stopTimerAlarms(id);
