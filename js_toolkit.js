@@ -896,14 +896,21 @@ function isToolkitGridSnapOn() {
 function getGridMetrics() {
   const settings = toolkitState.settings || {};
   const preset = GRID_PRESETS[settings.gridPreset] || GRID_PRESETS.fine;
+  const pos = ['bottom', 'left', 'right'].includes(settings.dockPosition) ? settings.dockPosition : 'bottom';
   const pad = 16;
   const gap = 10;
-  const areaW = Math.max(320, window.innerWidth - pad * 2);
-  const areaH = Math.max(240, window.innerHeight - pad * 2);
+  // 즐겨찾기 1줄 독 영역(92px)을 숨김 여부와 무관하게 항상 제외해 조작 가림 및 흔들림 방지
+  const left = pos === 'left' ? 92 : pad;
+  const right = pos === 'right' ? 92 : pad;
+  const bottom = pos === 'bottom' ? 92 : pad;
+  const top = pad;
+
+  const areaW = Math.max(320, window.innerWidth - left - right);
+  const areaH = Math.max(240, window.innerHeight - top - bottom);
   const cellW = (areaW - gap * (preset.cols - 1)) / preset.cols;
   const cellH = (areaH - gap * (preset.rows - 1)) / preset.rows;
 
-  return { cols: preset.cols, rows: preset.rows, left: pad, top: pad, areaW, areaH, gap, cellW, cellH };
+  return { cols: preset.cols, rows: preset.rows, left, top, areaW, areaH, gap, cellW, cellH };
 }
 
 function gridToPixelRect(grid) {
@@ -913,17 +920,17 @@ function gridToPixelRect(grid) {
   const col = Math.min(g.cols - spanC, Math.max(0, Math.round(Number(grid.col) || 0)));
   const row = Math.min(g.rows - spanR, Math.max(0, Math.round(Number(grid.row) || 0)));
 
-  // 창을 작게 줄여도 최소 규격(210x150)과 화면 이탈을 방어 (원본 grid 칸 수는 보존)
+  // 창을 작게 줄여도 최소 규격(210x150)과 안전 영역 이탈을 방어 (원본 grid 칸 수는 보존)
   const rawW = Math.round(spanC * g.cellW + (spanC - 1) * g.gap);
   const rawH = Math.round(spanR * g.cellH + (spanR - 1) * g.gap);
-  const w = Math.min(window.innerWidth - 16, Math.max(210, rawW));
-  const h = Math.min(window.innerHeight - 16, Math.max(150, rawH));
+  const w = Math.min(Math.max(210, g.areaW), Math.max(210, rawW));
+  const h = Math.min(Math.max(150, g.areaH), Math.max(150, rawH));
   const rawX = Math.round(g.left + col * (g.cellW + g.gap));
   const rawY = Math.round(g.top + row * (g.cellH + g.gap));
 
   return {
-    x: Math.max(8, Math.min(Math.max(8, window.innerWidth - w - 8), rawX)),
-    y: Math.max(8, Math.min(Math.max(8, window.innerHeight - h - 8), rawY)),
+    x: Math.max(g.left, Math.min(Math.max(g.left, g.left + g.areaW - w), rawX)),
+    y: Math.max(g.top, Math.min(Math.max(g.top, g.top + g.areaH - h), rawY)),
     w: w,
     h: h
   };
@@ -1379,6 +1386,7 @@ function setDockPosition(pos) {
   toolkitState.settings.dockPosition = pos;
   saveToolkitState();
   renderDock();
+  reflowGridWidgets(true);
   renderSettingsModal();
 }
 
