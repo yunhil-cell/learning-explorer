@@ -815,8 +815,8 @@ function createZigzagPinballWorld(engine, participants) {
   staticBodies.push(Bodies.rectangle(135, 2230, 320, 16, { ...wallOpt, angle: 0.42, renderColor: '#A78BFA' }));
   staticBodies.push(Bodies.rectangle(PINBALL_W - 135, 2230, 320, 16, { ...wallOpt, angle: -0.42, renderColor: '#A78BFA' }));
   staticBodies.push(Bodies.circle(360, 2140, 16, { isStatic: true, restitution: 1.45, renderColor: '#F59E0B', isBumper: true }));
-  staticBodies.push(Bodies.circle(275, 2320, 10, { isStatic: true, restitution: 0.95, renderColor: '#94A3B8' }));
-  staticBodies.push(Bodies.circle(445, 2320, 10, { isStatic: true, restitution: 0.95, renderColor: '#94A3B8' }));
+  staticBodies.push(Bodies.circle(275, 2415, 10, { isStatic: true, restitution: 0.95, renderColor: '#94A3B8' }));
+  staticBodies.push(Bodies.circle(445, 2415, 10, { isStatic: true, restitution: 0.95, renderColor: '#94A3B8' }));
 
   // 회전 풍차 4개 (역전 변수)
   const windmills = [];
@@ -833,8 +833,8 @@ function createZigzagPinballWorld(engine, participants) {
   makeWindmill(360, 1270, 130, -0.065);
   makeWindmill(360, 1780, 125, 0.06);
   makeWindmill(360, 2030, 115, -0.07);
-  // 결승선(y=2470) 직전 최후의 미니 회전 풍차 (막판 역전 변수)
-  makeWindmill(360, 2395, 90, 0.085);
+  // 결승선(y=2470) 직전 최후의 회전 풍차 (깔때기 출구 커버 및 끼임 방지 간격 확보)
+  makeWindmill(360, 2340, 116, 0.08);
 
   // 좌우 왕복 무빙 블록 2개 (진로 교란 변수)
   const movers = [];
