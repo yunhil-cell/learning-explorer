@@ -144,6 +144,41 @@
       display: none;
     }
 
+    /* 소프트 그리드 스냅 가이드 및 착지 미리보기(Ghost Box) */
+    #tkGridOverlay {
+      position: fixed;
+      pointer-events: none;
+      z-index: 2;
+      display: none;
+      grid-auto-rows: 1fr;
+    }
+    #tkGridOverlay.show {
+      display: grid;
+    }
+    .tk-grid-cell {
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    body[data-theme-tone="light"] .tk-grid-cell {
+      border-color: rgba(15, 23, 42, 0.13);
+      background: rgba(15, 23, 42, 0.025);
+    }
+    #tkGridGhost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 8900;
+      display: none;
+      border-radius: var(--tk-radius-win);
+      border: 2px dashed rgba(37, 99, 235, 0.78);
+      background: rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+      transition: left 90ms var(--tk-ease), top 90ms var(--tk-ease), width 90ms var(--tk-ease), height 90ms var(--tk-ease);
+    }
+    #tkGridGhost.show {
+      display: block;
+    }
+
     /* 데스크톱 위젯 도화지 */
     #tkDesktop {
       position: relative;
@@ -3030,6 +3065,8 @@
 <body>
   <div id="tkBgLayer"></div>
   <div id="tkBgOverlay"></div>
+  <div id="tkGridOverlay"></div>
+  <div id="tkGridGhost"></div>
   <div id="tkDesktop"></div>
 
   <div id="tkDockWrap" class="tk-dock-wrap" data-pos="bottom" data-expanded="false" data-rows="2">
@@ -3075,6 +3112,15 @@
       <div class="tk-set-sec">
         <div class="tk-set-title">활동 효과음 (뽑기·돌림판·핀볼·주사위)</div>
         <div id="tkSoundModeBtns" class="tk-seg-group"></div>
+      </div>
+
+      <div class="tk-set-sec">
+        <div class="tk-set-title">
+          <span>그리드 자동 정렬 (소프트 스냅)</span>
+          <span style="font-size:0.8em; color:#64748B; font-weight:400;">Shift로 임시 해제</span>
+        </div>
+        <div id="tkGridSnapBtns" class="tk-seg-group" style="margin-bottom:6px;"></div>
+        <div id="tkGridPresetBtns" class="tk-seg-group"></div>
       </div>
 
       <div class="tk-set-sec">
