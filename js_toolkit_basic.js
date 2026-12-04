@@ -1,6 +1,15 @@
 // ==========================================
-// [1] 시계 (디지털 · 아날로그 SVG · 12/24시간제 · 초 표시 설정)
+// [1] 시계 (디지털 · 아날로그 SVG · 가로형 자동 전환 · 6종 내부 색상 프리셋)
 // ==========================================
+const CLOCK_COLOR_PRESETS = [
+  { key: 'auto',  label: '기본 테마', bg: 'var(--tk-surface)', color: 'var(--tk-text)' },
+  { key: 'navy',  label: '네이비',    bg: '#0F172A', color: '#F8FAFC' },
+  { key: 'chalk', label: '칠판 그린', bg: '#102B22', color: '#F8FAFC' },
+  { key: 'cream', label: '웜 크림',   bg: '#FEF3C7', color: '#1E293B' },
+  { key: 'sky',   label: '스카이',    bg: '#DBEAFE', color: '#0F172A' },
+  { key: 'mint',  label: '민트',      bg: '#D1FAE5', color: '#064E3B' }
+];
+
 function buildAnalogClockSvg(id, showSec) {
   let ticks = '';
   for (let i = 0; i < 60; i++) {
@@ -8,7 +17,7 @@ function buildAnalogClockSvg(id, showSec) {
     const isMajor = i % 5 === 0;
     const y1 = isMajor ? 13 : 14;
     const y2 = isMajor ? 23 : 19;
-    ticks += `<line x1="100" y1="${y1}" x2="100" y2="${y2}" stroke="${isMajor ? 'var(--tk-text)' : 'var(--tk-text-muted)'}" stroke-width="${isMajor ? 2.5 : 1.1}" stroke-linecap="round" transform="rotate(${angle} 100 100)"/>`;
+    ticks += `<line x1="100" y1="${y1}" x2="100" y2="${y2}" stroke="${isMajor ? 'var(--clk-text, var(--tk-text))' : 'var(--clk-muted, var(--tk-text-muted))'}" stroke-width="${isMajor ? 2.5 : 1.1}" stroke-linecap="round" transform="rotate(${angle} 100 100)"/>`;
   }
 
   let nums = '';
@@ -16,19 +25,19 @@ function buildAnalogClockSvg(id, showSec) {
     const rad = (n * 30 * Math.PI) / 180;
     const x = (100 + Math.sin(rad) * 66).toFixed(2);
     const y = (100 - Math.cos(rad) * 66).toFixed(2);
-    nums += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="15.5" font-weight="700" fill="var(--tk-text)">${n}</text>`;
+    nums += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="15.5" font-weight="700" fill="var(--clk-text, var(--tk-text))">${n}</text>`;
   }
 
   return `
     <svg class="tk-clock-analog" viewBox="0 0 200 200" aria-label="아날로그 시계">
-      <circle cx="100" cy="100" r="94" fill="var(--tk-surface-sub)" stroke="var(--tk-border-strong)" stroke-width="3"/>
+      <circle cx="100" cy="100" r="94" fill="var(--clk-face-bg, var(--tk-surface-sub))" stroke="var(--clk-face-border, var(--tk-border-strong))" stroke-width="3"/>
       ${ticks}
       ${nums}
-      <line id="clk_h_${id}" x1="100" y1="108" x2="100" y2="54" stroke="var(--tk-text)" stroke-width="5.6" stroke-linecap="round"/>
-      <line id="clk_m_${id}" x1="100" y1="110" x2="100" y2="33" stroke="var(--tk-text)" stroke-width="3.6" stroke-linecap="round"/>
+      <line id="clk_h_${id}" x1="100" y1="108" x2="100" y2="54" stroke="var(--clk-text, var(--tk-text))" stroke-width="5.6" stroke-linecap="round"/>
+      <line id="clk_m_${id}" x1="100" y1="110" x2="100" y2="33" stroke="var(--clk-text, var(--tk-text))" stroke-width="3.6" stroke-linecap="round"/>
       ${showSec ? `<line id="clk_sh_${id}" x1="100" y1="116" x2="100" y2="25" stroke="#EF4444" stroke-width="1.8" stroke-linecap="round"/>` : ''}
-      <circle cx="100" cy="100" r="5.5" fill="var(--tk-text)"/>
-      <circle cx="100" cy="100" r="2.2" fill="${showSec ? '#EF4444' : 'var(--tk-surface)'}"/>
+      <circle cx="100" cy="100" r="5.5" fill="var(--clk-text, var(--tk-text))"/>
+      <circle cx="100" cy="100" r="2.2" fill="${showSec ? '#EF4444' : 'var(--clk-face-bg, var(--tk-surface))'}"/>
     </svg>
   `;
 }
@@ -38,6 +47,8 @@ function renderClockBody(w, body) {
   const isAnalog = w.data.clockType === 'analog';
   const is12h = w.data.hourFormat === '12';
   const showSec = w.data.showSeconds !== false;
+  const datePos = w.data.datePos === 'right' ? 'right' : 'left';
+  const colorTheme = CLOCK_COLOR_PRESETS.some(p => p.key === w.data.colorTheme) ? w.data.colorTheme : 'auto';
 
   const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
   const hdrExtra = document.getElementById('hdr_extra_' + w.id);
@@ -50,27 +61,38 @@ function renderClockBody(w, body) {
   }
 
   body.innerHTML = `
-    <div class="tk-clock-wrap">
-      ${isAnalog
-        ? buildAnalogClockSvg(w.id, showSec)
-        : `
-          <div class="tk-clock-time ${is12h ? 'is-12h' : ''}" id="clk_time_${w.id}">
-            ${is12h ? `<span class="tk-clock-ampm" id="clk_ampm_${w.id}">오전</span>` : ''}
-            <span id="clk_hm_${w.id}">00:00</span>${showSec ? `<span class="tk-clock-sec" id="clk_s_${w.id}">:00</span>` : ''}
-          </div>
-        `
-      }
-      <div class="tk-clock-date" id="clk_date_${w.id}"></div>
+    <div class="tk-clock-wrap" data-date-pos="${datePos}" data-clk-theme="${colorTheme}">
+      <div class="tk-clock-main">
+        ${isAnalog
+          ? buildAnalogClockSvg(w.id, showSec)
+          : `
+            <div class="tk-clock-time ${is12h ? 'is-12h' : ''}" id="clk_time_${w.id}">
+              ${is12h ? `<span class="tk-clock-ampm" id="clk_ampm_${w.id}">오전</span>` : ''}
+              <span id="clk_hm_${w.id}">00:00</span>${showSec ? `<span class="tk-clock-sec" id="clk_s_${w.id}">:00</span>` : ''}
+            </div>
+          `
+        }
+      </div>
+      <div class="tk-clock-date" id="clk_date_${w.id}">
+        <span class="tk-clock-date-md" id="clk_md_${w.id}"></span>
+        <span class="tk-clock-date-day" id="clk_day_${w.id}"></span>
+      </div>
     </div>
   `;
 
   if (typeof syncWidgetExternalPanel === 'function') {
+    const swatchHtml = CLOCK_COLOR_PRESETS.map(p => `
+      <button class="tk-clk-swatch ${colorTheme === p.key ? 'active' : ''}"
+        style="background:${p.bg}; color:${p.color};"
+        onclick="setClockOption('${w.id}', 'colorTheme', '${p.key}')">${p.label}</button>
+    `).join('');
+
     syncWidgetExternalPanel(w, {
       open: Boolean(w.data.showSettings),
       title: '시계 설정',
       onCloseCode: `toggleClockSettings('${w.id}')`,
-      defaultW: 290,
-      defaultH: 315,
+      defaultW: 300,
+      defaultH: 485,
       html: `
         <div class="tk-ext-sec">
           <div class="tk-ext-label">시계 유형</div>
@@ -92,6 +114,17 @@ function renderClockBody(w, body) {
             <button class="tk-seg-btn ${showSec ? 'active' : ''}" onclick="setClockOption('${w.id}', 'showSeconds', true)">ON</button>
             <button class="tk-seg-btn ${!showSec ? 'active' : ''}" onclick="setClockOption('${w.id}', 'showSeconds', false)">OFF</button>
           </div>
+        </div>
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">가로형 창 날짜 위치</div>
+          <div class="tk-seg-group">
+            <button class="tk-seg-btn ${datePos === 'left' ? 'active' : ''}" onclick="setClockOption('${w.id}', 'datePos', 'left')">왼쪽</button>
+            <button class="tk-seg-btn ${datePos === 'right' ? 'active' : ''}" onclick="setClockOption('${w.id}', 'datePos', 'right')">오른쪽</button>
+          </div>
+        </div>
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">시계 내부 색상</div>
+          <div class="tk-clk-swatch-grid">${swatchHtml}</div>
         </div>
       `
     });
@@ -127,8 +160,9 @@ function updateClockWidgets() {
   const ampm = rawH >= 12 ? '오후' : '오전';
   const m = String(rawM).padStart(2, '0');
   const s = String(rawS).padStart(2, '0');
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
+  const days = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+  const mdStr = `${now.getMonth() + 1}월 ${now.getDate()}일`;
+  const dayStr = days[now.getDay()];
 
   const secDeg = rawS * 6;
   const minDeg = rawM * 6 + rawS * 0.1;
@@ -155,8 +189,10 @@ function updateClockWidgets() {
       if (sEl) sEl.innerText = `:${s}`;
     }
 
-    const dEl = document.getElementById('clk_date_' + w.id);
-    if (dEl) dEl.innerText = isAnalog ? `${dateStr} · ${ampm}` : dateStr;
+    const mdEl = document.getElementById('clk_md_' + w.id);
+    const dayEl = document.getElementById('clk_day_' + w.id);
+    if (mdEl) mdEl.innerText = mdStr;
+    if (dayEl) dayEl.innerText = isAnalog ? `${dayStr} · ${ampm}` : dayStr;
   });
 
   if (typeof updateTimetableLiveState === 'function') {
@@ -1529,13 +1565,15 @@ function renderTimetableBody(w, body) {
       <div class="tk-tt-row ${isCur ? 'is-current' : (isNext ? 'is-next' : '')}">
         <div class="tk-tt-period-col">
           <span class="tk-tt-period-num">${i + 1}교시</span>
-          <span class="tk-tt-period-time">${escapeTkHtml(bt.start)}~${escapeTkHtml(bt.end)}</span>
+          <span class="tk-tt-period-time">
+            <span>${escapeTkHtml(bt.start)}</span>
+            <span>~${escapeTkHtml(bt.end)}</span>
+          </span>
         </div>
         <div class="tk-tt-main-col">
           <div class="tk-tt-subject">${escapeTkHtml(subj)}</div>
           ${showDetail && detailParts.length ? `<div class="tk-tt-detail">${escapeTkHtml(detailParts.join(' · '))}</div>` : ''}
         </div>
-        ${isCur ? '<span class="tk-tt-badge now">현재</span>' : (isNext ? '<span class="tk-tt-badge next">다음</span>' : '')}
       </div>
     `);
   }
