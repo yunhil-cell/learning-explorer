@@ -1298,19 +1298,41 @@ function updateQrUrl(id) {
 }
 
 // ==========================================
-// [8] 판서/문서 에디터 (글자크기·글자색·형광펜 드롭다운 + 고정폭 공백 2칸=한글 1칸)
+// [8] 판서/문서 에디터 (서식 툴바 + 외부 문서 스타일 설정창)
 // ==========================================
 function renderBoardBody(w, body) {
+  if (!w.data) w.data = {};
   const fontSize = Number(w.data.fontSize) || 60;
-  const isChalk = w.data.bgMode === 'chalk';
+  const bgMode = ['white', 'chalk', 'slate'].includes(w.data.bgMode) ? w.data.bgMode : 'white';
+  const fontType = w.data.fontType === 'mono' ? 'mono' : 'sans';
+  const lineHeight = [1.2, 1.35, 1.55, 1.8].includes(Number(w.data.lineHeight)) ? Number(w.data.lineHeight) : 1.35;
+  const letterSpacing = ['-0.03em', '0em', '0.04em'].includes(w.data.letterSpacing) ? w.data.letterSpacing : '0em';
+  const wordBreak = w.data.wordBreak === 'break-all' ? 'break-all' : 'keep-all';
+
+  const gearIcon = (typeof TK_ICONS !== 'undefined' && TK_ICONS.settings) ? TK_ICONS.settings : '설정';
+  const hdrExtra = document.getElementById('hdr_extra_' + w.id);
+  if (hdrExtra) {
+    hdrExtra.innerHTML = `
+      <button class="tk-win-icon-btn ${w.data.showSettings ? 'active' : ''}" onclick="toggleBoardSettings('${w.id}')" title="문서 스타일 설정">
+        ${gearIcon}
+      </button>
+    `;
+  }
 
   const sizeList = [20, 24, 28, 32, 36, 42, 48, 60, 72, 84, 96];
   const sizeOpts = sizeList.map(sz =>
     `<option value="${sz}" ${fontSize === sz ? 'selected' : ''}>${sz}px</option>`
   ).join('');
 
+  const bgCls = bgMode === 'chalk' ? 'chalk-mode' : (bgMode === 'slate' ? 'slate-mode' : '');
+  const edCls = [
+    'tk-board-editor',
+    fontType === 'mono' ? 'is-mono' : '',
+    wordBreak === 'break-all' ? 'is-break-all' : ''
+  ].filter(Boolean).join(' ');
+
   body.innerHTML = `
-    <div class="tk-board-wrap ${isChalk ? 'chalk-mode' : ''}">
+    <div class="tk-board-wrap ${bgCls}">
       <div class="tk-board-toolbar">
         <select class="tk-board-select" title="글자 크기" onchange="applyBoardFontSize('${w.id}', Number(this.value))">
           ${sizeOpts}
@@ -1334,12 +1356,16 @@ function renderBoardBody(w, body) {
           <option value="#FBCFE8">분홍 형광</option>
           <option value="transparent">형광펜 없음</option>
         </select>
-        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'bold')"><b>굵게</b></button>
-        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'underline')"><u>밑줄</u></button>
-        <button class="tk-board-btn" onclick="toggleBoardBg('${w.id}')">${isChalk ? '화이트' : '칠판'}</button>
-        <button class="tk-board-btn" onclick="clearBoardContent('${w.id}')">지우기</button>
+        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'bold')" title="굵게 (Ctrl+B)"><b>B</b></button>
+        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'underline')" title="밑줄 (Ctrl+U)"><u>U</u></button>
+        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'strikeThrough')" title="취소선"><s>S</s></button>
+        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'insertUnorderedList')" title="글머리 기호">• 목록</button>
+        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'insertOrderedList')" title="번호 매기기">1. 목록</button>
+        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'removeFormat')" title="선택 영역 서식 제거">서식제거</button>
+        <button class="tk-board-btn" onclick="clearBoardContent('${w.id}')" title="전체 내용 지우기">지우기</button>
       </div>
-      <div id="board_ed_${w.id}" class="tk-board-editor" contenteditable="true" style="font-size:${fontSize}px;"></div>
+      <div id="board_ed_${w.id}" class="${edCls}" contenteditable="true"
+        style="font-size:${fontSize}px; --board-lh:${lineHeight}; --board-ls:${letterSpacing};"></div>
     </div>
   `;
 
@@ -1351,13 +1377,97 @@ function renderBoardBody(w, body) {
     saveToolkitState();
   });
 
-  // Tab 키 입력 시 공백 2칸 삽입 (고정폭 줄맞춤 지원)
+  // 외부 웹/한글에서 복사 시 엉뚱한 서식 유입을 막기 위해 순수 텍스트로 붙여넣기
+  ed.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, text);
+  });
+
+  // 목록 내부에서는 Tab/Shift+Tab 들여쓰기·내어쓰기, 일반 본문에서는 글꼴에 맞는 공백 삽입
   ed.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') {
       e.preventDefault();
-      document.execCommand('insertText', false, '  ');
+      const sel = window.getSelection();
+      const anchor = sel && sel.anchorNode;
+      const inList = anchor && (anchor.nodeType === 1 ? anchor : anchor.parentElement)?.closest('li');
+      if (inList) {
+        document.execCommand(e.shiftKey ? 'outdent' : 'indent');
+      } else if (!e.shiftKey) {
+        document.execCommand('insertText', false, fontType === 'mono' ? '  ' : '    ');
+      }
+      w.data.html = ed.innerHTML;
+      saveToolkitState();
     }
   });
+
+  if (typeof syncWidgetExternalPanel === 'function') {
+    syncWidgetExternalPanel(w, {
+      open: Boolean(w.data.showSettings),
+      title: '판서 스타일 설정',
+      onCloseCode: `toggleBoardSettings('${w.id}')`,
+      defaultW: 310,
+      defaultH: 485,
+      html: `
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">글꼴</div>
+          <div class="tk-seg-group">
+            <button class="tk-seg-btn ${fontType === 'sans' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'fontType', 'sans')">일반 (네오)</button>
+            <button class="tk-seg-btn ${fontType === 'mono' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'fontType', 'mono')">고정폭 (줄맞춤)</button>
+          </div>
+        </div>
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">줄간격</div>
+          <div class="tk-seg-group">
+            <button class="tk-seg-btn ${lineHeight === 1.2 ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'lineHeight', 1.2)">좁게</button>
+            <button class="tk-seg-btn ${lineHeight === 1.35 ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'lineHeight', 1.35)">보통</button>
+            <button class="tk-seg-btn ${lineHeight === 1.55 ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'lineHeight', 1.55)">넓게</button>
+            <button class="tk-seg-btn ${lineHeight === 1.8 ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'lineHeight', 1.8)">매우넓게</button>
+          </div>
+        </div>
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">자간</div>
+          <div class="tk-seg-group">
+            <button class="tk-seg-btn ${letterSpacing === '-0.03em' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'letterSpacing', '-0.03em')">좁게</button>
+            <button class="tk-seg-btn ${letterSpacing === '0em' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'letterSpacing', '0em')">보통</button>
+            <button class="tk-seg-btn ${letterSpacing === '0.04em' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'letterSpacing', '0.04em')">넓게</button>
+          </div>
+        </div>
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">줄바꿈 방식</div>
+          <div class="tk-seg-group">
+            <button class="tk-seg-btn ${wordBreak === 'keep-all' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'wordBreak', 'keep-all')">단어 단위</button>
+            <button class="tk-seg-btn ${wordBreak === 'break-all' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'wordBreak', 'break-all')">글자 단위</button>
+          </div>
+        </div>
+        <div class="tk-ext-sec">
+          <div class="tk-ext-label">판서 배경</div>
+          <div class="tk-seg-group">
+            <button class="tk-seg-btn ${bgMode === 'white' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'bgMode', 'white')">화이트</button>
+            <button class="tk-seg-btn ${bgMode === 'chalk' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'bgMode', 'chalk')">칠판</button>
+            <button class="tk-seg-btn ${bgMode === 'slate' ? 'active' : ''}" onclick="setBoardOption('${w.id}', 'bgMode', 'slate')">다크</button>
+          </div>
+        </div>
+      `
+    });
+  }
+}
+
+function toggleBoardSettings(id) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  if (!w.data) w.data = {};
+  w.data.showSettings = !w.data.showSettings;
+  renderWidgetBody(w);
+}
+
+function setBoardOption(id, key, val) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  if (!w.data) w.data = {};
+  w.data[key] = val;
+  saveToolkitState();
+  renderWidgetBody(w);
 }
 
 function execBoardCmd(id, cmd, val = null) {
@@ -1394,14 +1504,6 @@ function applyBoardFontSize(id, sizePx) {
     saveToolkitState();
     renderWidgetBody(w);
   }
-}
-
-function toggleBoardBg(id) {
-  const w = toolkitState.widgets.find(x => x.id === id);
-  if (!w) return;
-  w.data.bgMode = w.data.bgMode === 'chalk' ? 'white' : 'chalk';
-  saveToolkitState();
-  renderWidgetBody(w);
 }
 
 function clearBoardContent(id) {
