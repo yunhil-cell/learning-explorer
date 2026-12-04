@@ -91,8 +91,8 @@ function renderClockBody(w, body) {
       open: Boolean(w.data.showSettings),
       title: '시계 설정',
       onCloseCode: `toggleClockSettings('${w.id}')`,
-      defaultW: 300,
-      defaultH: 485,
+      defaultW: 360,
+      defaultH: 545,
       html: `
         <div class="tk-ext-sec">
           <div class="tk-ext-label">시계 유형</div>
@@ -1639,6 +1639,7 @@ function renderTimetableBody(w, body) {
   const dayMeta = TT_DAYS.find(d => d.key === dayKey) || TT_DAYS[0];
   const dayData = w.data.days[dayKey];
   const showDetail = Boolean(w.data.showDetail);
+  const showTime = Boolean(w.data.showTime);
   const pCount = w.data.periodCount || 6;
   const status = getTimetableStatus(w, dayKey);
   const isViewingToday = isWeekday && dayKey === todayKey;
@@ -1664,13 +1665,10 @@ function renderTimetableBody(w, body) {
     const detailParts = [String(p.detail || '').trim(), String(p.page || '').trim()].filter(Boolean);
 
     visibleRows.push(`
-      <div class="tk-tt-row ${isCur ? 'is-current' : (isNext ? 'is-next' : '')}">
+      <div class="tk-tt-row ${showTime ? 'has-time' : ''} ${isCur ? 'is-current' : (isNext ? 'is-next' : '')}">
         <div class="tk-tt-period-col">
           <span class="tk-tt-period-num">${i + 1}교시</span>
-          <span class="tk-tt-period-time">
-            <span>${escapeTkHtml(bt.start)}</span>
-            <span>~${escapeTkHtml(bt.end)}</span>
-          </span>
+          ${showTime ? `<span class="tk-tt-period-time">(${escapeTkHtml(bt.start)}~${escapeTkHtml(bt.end)})</span>` : ''}
         </div>
         <div class="tk-tt-main-col">
           <div class="tk-tt-subject">${escapeTkHtml(subj)}</div>
@@ -1758,6 +1756,14 @@ function toggleTimetableDetail(id, on) {
   renderWidgetBody(w);
 }
 
+function toggleTimetableTime(id, on) {
+  const w = toolkitState.widgets.find(x => x.id === id);
+  if (!w) return;
+  w.data.showTime = Boolean(on);
+  saveToolkitState();
+  renderWidgetBody(w);
+}
+
 function syncTimetableSettingsPanel(w) {
   if (typeof syncWidgetExternalPanel !== 'function') return;
   if (!w.data.showSettings) {
@@ -1770,6 +1776,7 @@ function syncTimetableSettingsPanel(w) {
   const pCount = w.data.periodCount || 6;
   const dObj = w.data.days[editDay];
   const showDetail = Boolean(w.data.showDetail);
+  const showTime = Boolean(w.data.showTime);
 
   let tabContentHtml = '';
 
@@ -1892,11 +1899,20 @@ function syncTimetableSettingsPanel(w) {
     defaultW: 480,
     defaultH: 540,
     html: `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--tk-surface-sub); padding:6px 10px; border-radius:10px; border:1px solid var(--tk-border);">
-        <span style="font-size:0.76em; font-weight:700; color:#334155; white-space:nowrap;">화면 표시</span>
-        <div class="tk-seg-group" style="padding:2px; flex-shrink:0;">
-          <button class="tk-seg-btn ${!showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.74em; white-space:nowrap;" onclick="toggleTimetableDetail('${w.id}', false)">과목만 크게</button>
-          <button class="tk-seg-btn ${showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.74em; white-space:nowrap;" onclick="toggleTimetableDetail('${w.id}', true)">내용 포함</button>
+      <div style="display:flex; flex-direction:column; gap:6px; background:var(--tk-surface-sub); padding:8px 10px; border-radius:10px; border:1px solid var(--tk-border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:0.76em; font-weight:700; color:var(--tk-text-sub); white-space:nowrap;">화면 표시</span>
+          <div class="tk-seg-group" style="padding:2px; flex-shrink:0;">
+            <button class="tk-seg-btn ${!showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.74em; white-space:nowrap;" onclick="toggleTimetableDetail('${w.id}', false)">과목만 크게</button>
+            <button class="tk-seg-btn ${showDetail ? 'active' : ''}" style="padding:4px 10px; font-size:0.74em; white-space:nowrap;" onclick="toggleTimetableDetail('${w.id}', true)">내용 포함</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:0.76em; font-weight:700; color:var(--tk-text-sub); white-space:nowrap;">교시 시간</span>
+          <div class="tk-seg-group" style="padding:2px; flex-shrink:0;">
+            <button class="tk-seg-btn ${!showTime ? 'active' : ''}" style="padding:4px 10px; font-size:0.74em; white-space:nowrap;" onclick="toggleTimetableTime('${w.id}', false)">숨기기</button>
+            <button class="tk-seg-btn ${showTime ? 'active' : ''}" style="padding:4px 10px; font-size:0.74em; white-space:nowrap;" onclick="toggleTimetableTime('${w.id}', true)">표시</button>
+          </div>
         </div>
       </div>
       <div class="tk-seg-group">

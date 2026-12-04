@@ -292,6 +292,9 @@ function applyToolkitSettings() {
   if (bgLayer && bgOverlay) {
     if (settings.hasCustomBg && customBgDataUrl) {
       bgLayer.style.backgroundImage = `url("${customBgDataUrl}")`;
+      bgLayer.style.backgroundSize = 'cover';
+      bgLayer.style.backgroundPosition = 'center center';
+      bgLayer.style.backgroundRepeat = 'no-repeat';
       bgLayer.style.display = 'block';
       const alpha = Math.min(0.7, Math.max(0, (Number(settings.bgOverlay ?? 25) || 0) / 100));
       bgOverlay.style.background = `rgba(15, 23, 42, ${alpha})`;
