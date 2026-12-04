@@ -941,7 +941,7 @@
       border-right-color: var(--tk-accent);
     }
 
-    /* 1. 디지털 시계 (전역 라이트/다크 위젯 테마 연동) */
+    /* 1. 시계 (디지털·아날로그 SVG / 전역 라이트·다크 위젯 테마 연동) */
     .tk-clock-wrap {
       width: 100%;
       height: 100%;
@@ -951,8 +951,9 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px 16px;
       text-align: center;
+      gap: 6px;
     }
     body[data-ui-theme="dark"] .tk-clock-wrap {
       background: radial-gradient(circle at 50% 0%, #17223B 0%, var(--tk-dark-bg) 75%);
@@ -966,6 +967,16 @@
       letter-spacing: -0.01em;
       line-height: 1.02;
     }
+    .tk-clock-time.is-12h {
+      font-size: clamp(24px, min(18cqw, 42cqh), 220px);
+    }
+    .tk-clock-ampm {
+      font-size: 0.34em;
+      font-weight: 700;
+      color: var(--tk-accent);
+      margin-right: 0.18em;
+      letter-spacing: -0.02em;
+    }
     .tk-clock-sec {
       font-size: 0.44em;
       font-weight: 700;
@@ -973,11 +984,20 @@
       margin-left: 0.08em;
       letter-spacing: 0.02em;
     }
+    .tk-clock-analog {
+      width: min(80cqw, 74cqh);
+      height: min(80cqw, 74cqh);
+      max-width: 560px;
+      max-height: 560px;
+      flex-shrink: 0;
+      display: block;
+    }
     .tk-clock-date {
-      font-size: clamp(13px, min(5cqw, 11cqh), 44px);
+      font-size: clamp(12px, min(4.6cqw, 9.5cqh), 38px);
       color: var(--tk-text-muted);
-      margin-top: 10px;
+      margin-top: 4px;
       letter-spacing: 0.01em;
+      white-space: nowrap;
     }
 
     /* 2. 타이머 & 스톱워치 */

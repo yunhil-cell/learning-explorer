@@ -669,8 +669,8 @@ function renderRaceBody(w, body) {
 
   body.innerHTML = `
     <div style="width:100%; height:100%; display:flex; flex-direction:column;">
-      <!-- 다크 창 헤더와 일체화된 상단 툴바 + 중복 내부 필터 패널 제거 -->
-      <div class="tk-toolbar dark">
+      <!-- 전역 라이트/다크 위젯 테마와 연동되는 상단 툴바 -->
+      <div class="tk-toolbar">
         <div class="tk-toolbar-group">
           <select class="tk-board-select" onchange="setPinballTargetRank('${w.id}', this.value)" ${isRunning ? 'disabled' : ''}>
             <option value="1" ${targetRank === '1' ? 'selected' : ''}>1등 당첨</option>

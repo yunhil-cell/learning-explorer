@@ -844,8 +844,8 @@ function renderAllWidgets() {
   desktop.innerHTML = '';
 
   toolkitState.widgets.forEach(w => {
-    // 다크 캔버스 기반 위젯(핀볼)은 창 헤더까지 다크 프레임 유지, 시계는 전역 위젯 테마 연동
-    const isDarkWin = w.type === 'race';
+    // 모든 위젯 창 프레임을 전역 라이트/다크 위젯 테마에 일괄 연동
+    const isDarkWin = false;
     const win = document.createElement('div');
     win.className = 'tk-window' + (w.maximized ? ' maximized' : '') + (isDarkWin ? ' is-dark' : '');
     win.id = 'win_' + w.id;
