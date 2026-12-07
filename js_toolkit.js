@@ -850,10 +850,10 @@ function renderAllWidgets() {
         <span class="tk-win-title">${w.title}</span>
         <div class="tk-win-actions">
           <span class="tk-win-extra" id="hdr_extra_${w.id}" style="display:inline-flex; align-items:center; gap:3px;"></span>
-          <button class="tk-win-icon-btn ${w.pinned ? 'active' : ''}" onclick="togglePinWidget('${w.id}')" title="항상 위 고정">
+          <button class="tk-win-icon-btn pin ${w.pinned ? 'active' : ''}" onclick="togglePinWidget('${w.id}')" title="항상 위 고정">
             ${TK_ICONS.pin}
           </button>
-          <button class="tk-win-icon-btn ${w.maximized ? 'active' : ''}" onclick="toggleMaximizeWidget('${w.id}')" title="${w.maximized ? '원래 크기' : '최대화'}">
+          <button class="tk-win-icon-btn max ${w.maximized ? 'active' : ''}" onclick="toggleMaximizeWidget('${w.id}')" title="${w.maximized ? '원래 크기' : '최대화'}">
             ${w.maximized ? TK_ICONS.restore : TK_ICONS.maximize}
           </button>
           <button class="tk-win-icon-btn close" onclick="closeWidget('${w.id}')" title="닫기">
@@ -911,11 +911,11 @@ function gridToPixelRect(grid) {
   const col = Math.min(g.cols - spanC, Math.max(0, Math.round(Number(grid.col) || 0)));
   const row = Math.min(g.rows - spanR, Math.max(0, Math.round(Number(grid.row) || 0)));
 
-  // 창을 작게 줄여도 최소 규격(210x150)과 안전 영역 이탈을 방어 (원본 grid 칸 수는 보존)
+  // 모든 격자 프리셋에서 1x1 허용 (화면 축소 시 최소 규격 110x96 및 안전 영역 이탈 방어)
   const rawW = Math.round(spanC * g.cellW + (spanC - 1) * g.gap);
   const rawH = Math.round(spanR * g.cellH + (spanR - 1) * g.gap);
-  const w = Math.min(Math.max(210, g.areaW), Math.max(210, rawW));
-  const h = Math.min(Math.max(150, g.areaH), Math.max(150, rawH));
+  const w = Math.min(Math.max(110, g.areaW), Math.max(110, rawW));
+  const h = Math.min(Math.max(96, g.areaH), Math.max(96, rawH));
   const rawX = Math.round(g.left + col * (g.cellW + g.gap));
   const rawY = Math.round(g.top + row * (g.cellH + g.gap));
 
@@ -929,12 +929,9 @@ function gridToPixelRect(grid) {
 
 function snapRectToGrid(x, y, w, h) {
   const g = getGridMetrics();
-  // 12x6 등 작은 격자에서도 위젯 최소 크기(210x150) 미만으로 줄어들지 않도록 방어
-  const minCols = Math.max(1, Math.min(g.cols, Math.ceil((210 + g.gap) / (g.cellW + g.gap))));
-  const minRows = Math.max(1, Math.min(g.rows, Math.ceil((150 + g.gap) / (g.cellH + g.gap))));
-
-  const spanC = Math.min(g.cols, Math.max(minCols, Math.round((w + g.gap) / (g.cellW + g.gap))));
-  const spanR = Math.min(g.rows, Math.max(minRows, Math.round((h + g.gap) / (g.cellH + g.gap))));
+  // 전 위젯 최소 1x1 칸까지 자유롭게 스냅 허용
+  const spanC = Math.min(g.cols, Math.max(1, Math.round((w + g.gap) / (g.cellW + g.gap))));
+  const spanR = Math.min(g.rows, Math.max(1, Math.round((h + g.gap) / (g.cellH + g.gap))));
   const col = Math.min(g.cols - spanC, Math.max(0, Math.round((x - g.left) / (g.cellW + g.gap))));
   const row = Math.min(g.rows - spanR, Math.max(0, Math.round((y - g.top) / (g.cellH + g.gap))));
 
@@ -1122,8 +1119,8 @@ function attachDragAndResize(win, w) {
       const origY = w.y;
       const origW = w.w;
       const origH = w.h;
-      const minW = 210;
-      const minH = 150;
+      const minW = 110;
+      const minH = 96;
       let pendingGridRect = null;
       corner.classList.add('dragging');
 
@@ -1547,8 +1544,8 @@ function setFontScale(level) {
   const ratio = nextScale / prevScale;
 
   toolkitState.widgets.forEach(w => {
-    w.w = Math.max(210, Math.round(w.w * ratio));
-    w.h = Math.max(150, Math.round(w.h * ratio));
+    w.w = Math.max(110, Math.round(w.w * ratio));
+    w.h = Math.max(96, Math.round(w.h * ratio));
   });
 
   toolkitState.settings.fontScale = level;
