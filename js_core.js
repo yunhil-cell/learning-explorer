@@ -970,7 +970,7 @@ async function syncFreshCurrentStudent(silent = true) {
 // 💡 [매일 오전 7시 이후 최초 1회 강제 캐시 파괴 새로고침 엔진]
 function checkDailyMorningReload() {
     try {
-        if (document.readyState === 'loading' || document.visibilityState !== 'visible') {
+        if (document.readyState === 'loading' || document.visibilityState !== 'visible' || navigator.onLine === false) {
             return false;
         }
 
@@ -1043,7 +1043,6 @@ async function syncStudentInBackground(isWakeUp = false) {
 
 document.addEventListener('visibilitychange', () => syncStudentInBackground(true));
 window.addEventListener('focus', () => syncStudentInBackground(true));
-setInterval(() => syncStudentInBackground(false), 20000);
 let originalStats = { hp: 5, atk: 5, def: 5, luk: 5 };
 let currentEquipType = 'weapon';
 let sysConfig = {};
