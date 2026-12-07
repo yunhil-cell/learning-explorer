@@ -1356,11 +1356,11 @@ function renderBoardBody(w, body) {
           <option value="#FBCFE8">분홍 형광</option>
           <option value="transparent">형광펜 없음</option>
         </select>
-        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'bold')" title="굵게 (Ctrl+B)"><b>B</b></button>
-        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'underline')" title="밑줄 (Ctrl+U)"><u>U</u></button>
-        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'strikeThrough')" title="취소선"><s>S</s></button>
-        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'insertUnorderedList')" title="글머리 기호">• 목록</button>
-        <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'insertOrderedList')" title="번호 매기기">1. 목록</button>
+        <button class="tk-board-btn" data-cmd="bold" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'bold')" title="굵게 (Ctrl+B)"><b>B</b></button>
+        <button class="tk-board-btn" data-cmd="underline" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'underline')" title="밑줄 (Ctrl+U)"><u>U</u></button>
+        <button class="tk-board-btn" data-cmd="strikeThrough" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'strikeThrough')" title="취소선"><s>S</s></button>
+        <button class="tk-board-btn" data-cmd="insertUnorderedList" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'insertUnorderedList')" title="글머리 기호">• 목록</button>
+        <button class="tk-board-btn" data-cmd="insertOrderedList" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'insertOrderedList')" title="번호 매기기">1. 목록</button>
         <button class="tk-board-btn" onmousedown="event.preventDefault(); execBoardCmd('${w.id}', 'removeFormat')" title="선택 영역 서식 제거">서식제거</button>
         <button class="tk-board-btn" onclick="clearBoardContent('${w.id}')" title="전체 내용 지우기">지우기</button>
       </div>
@@ -1375,7 +1375,22 @@ function renderBoardBody(w, body) {
   ed.addEventListener('input', () => {
     w.data.html = ed.innerHTML;
     saveToolkitState();
+    syncBoardToolbarState(w.id);
   });
+
+  ['keyup', 'mouseup', 'focus'].forEach(evt => {
+    ed.addEventListener(evt, () => syncBoardToolbarState(w.id));
+  });
+
+  if (!window._tkBoardSelBound) {
+    window._tkBoardSelBound = true;
+    document.addEventListener('selectionchange', () => {
+      const active = document.activeElement;
+      if (active && active.id && active.id.startsWith('board_ed_')) {
+        syncBoardToolbarState(active.id.slice('board_ed_'.length));
+      }
+    });
+  }
 
   // 외부 웹/한글에서 복사 시 엉뚱한 서식 유입을 막기 위해 순수 텍스트로 붙여넣기
   ed.addEventListener('paste', (e) => {
@@ -1470,6 +1485,21 @@ function setBoardOption(id, key, val) {
   renderWidgetBody(w);
 }
 
+function syncBoardToolbarState(id) {
+  const body = document.getElementById('body_' + id);
+  if (!body) return;
+  body.querySelectorAll('.tk-board-btn[data-cmd]').forEach(btn => {
+    const cmd = btn.getAttribute('data-cmd');
+    let isOn = false;
+    try {
+      isOn = document.queryCommandState(cmd);
+    } catch (e) {
+      isOn = false;
+    }
+    btn.classList.toggle('active', Boolean(isOn));
+  });
+}
+
 function execBoardCmd(id, cmd, val = null) {
   const ed = document.getElementById('board_ed_' + id);
   const w = toolkitState.widgets.find(x => x.id === id);
@@ -1478,6 +1508,7 @@ function execBoardCmd(id, cmd, val = null) {
   document.execCommand(cmd, false, val);
   w.data.html = ed.innerHTML;
   saveToolkitState();
+  syncBoardToolbarState(id);
 }
 
 function applyBoardFontSize(id, sizePx) {

@@ -23,6 +23,12 @@
       font-weight: 700;
       font-display: swap;
     }
+    @font-face {
+      font-family: 'NanumSquareNeo';
+      src: url('https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareNeo/NanumSquareNeoTTF-dEb.woff2') format('woff2');
+      font-weight: 800;
+      font-display: swap;
+    }
     * {
       box-sizing: border-box;
       font-family: 'NanumSquareNeo', sans-serif;
@@ -1793,7 +1799,7 @@
       background: transparent;
       padding: 12px 14px 18px;
       color: var(--tk-text);
-      font-weight: 700;
+      font-weight: 800;
       line-height: 1.55;
       word-break: keep-all;
     }
@@ -2051,6 +2057,11 @@
       border-color: rgba(15, 23, 42, 0.24);
       color: var(--tk-text);
     }
+    .tk-board-btn.active {
+      background: var(--tk-accent-soft);
+      border-color: var(--tk-accent);
+      color: var(--tk-accent);
+    }
     .tk-board-editor {
       flex: 1;
       width: 100%;
@@ -2077,13 +2088,17 @@
     .tk-board-wrap.slate-mode .tk-board-editor {
       color: #F8FAFC;
     }
+    .tk-board-editor p,
+    .tk-board-editor div,
+    .tk-board-editor ul,
+    .tk-board-editor ol,
+    .tk-board-editor li {
+      margin: 0;
+      line-height: inherit;
+    }
     .tk-board-editor ul,
     .tk-board-editor ol {
-      margin: 0.18em 0;
       padding-left: 1.35em;
-    }
-    .tk-board-editor li {
-      margin: 0.06em 0;
     }
 
     /* 뽑기 / 레이스 / 돌림판 / 자리바꾸기 공통 */

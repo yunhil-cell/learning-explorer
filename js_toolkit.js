@@ -32,7 +32,7 @@ const TOOLKIT_TOOLS = [
   { type: 'checklist', label: '체크',     multi: false, cat: 'basic' },
   { type: 'dice',      label: '주사위',   multi: false, cat: 'basic' },
   { type: 'qr',        label: 'QR코드',   multi: true,  cat: 'basic' },
-  { type: 'board',     label: '판서',     multi: true,  cat: 'basic' },
+  { type: 'board',     label: '판서',     multi: false, cat: 'basic' },
   { type: 'pick',      label: '뽑기',     multi: false, cat: 'class' },
   { type: 'race',      label: '핀볼',     multi: false, cat: 'class' },
   { type: 'wheel',     label: '돌림판',   multi: false, cat: 'class' },
@@ -340,9 +340,7 @@ function renderDock() {
   grid.innerHTML = visibleTools.map(t => {
     const clickFn = t.type === 'memo'
       ? 'createMemoWidget()'
-      : (t.type === 'board'
-        ? 'createBoardWidget()'
-        : (t.type === 'qr' ? 'createQrWidget()' : `toggleWidget('${t.type}')`));
+      : (t.type === 'qr' ? 'createQrWidget()' : `toggleWidget('${t.type}')`);
     return `
       <button class="tk-tool-btn" data-type="${t.type}" data-cat="${t.cat || 'basic'}" onclick="${clickFn}" title="${t.label}">
         ${t.multi ? '<span class="tk-plus">+</span>' : ''}
@@ -549,7 +547,7 @@ function resetToolkitLayout() {
   const curSeatSlots = toolkitState.seatSlots || [];
 
   toolkitState.widgets.forEach(w => {
-    if (w.type !== 'memo' && w.type !== 'board' && w.type !== 'qr') {
+    if (w.type !== 'memo' && w.type !== 'qr') {
       curSavedData[w.type] = JSON.parse(JSON.stringify(w.data || {}));
     }
   });
@@ -615,6 +613,7 @@ function toggleWidget(type) {
     checklist: { title: '체크리스트', w: 300, h: 320, data: { items: [] } },
     dice:      { title: '주사위', w: 240, h: 260, data: { count: 1, values: [1] } },
     qr:        { title: 'QR 코드', w: 270, h: 320, data: { url: getDefaultGameUrl() } },
+    board:     { title: '칠판 판서', w: 540, h: 380, data: { html: '', fontSize: 60 } },
     pick:      { title: '뽑기', w: 620, h: 460, data: { mode: 'home', noDup: true, excluded: [], picked: [], lastWinner: '', showFilter: false, capsuleOrder: [], capsuleOpened: [], capsuleShuffled: false } },
     race:      { title: '핀볼 레이스', w: 660, h: 540, data: { excluded: [], weights: {}, targetRank: '1', winner: '', results: [], showFilter: false } },
     wheel:     { title: '돌림판', w: 380, h: 430, data: { itemsText: '발표 1\n발표 2\n보너스!\n한 번 더!', angle: 0, winner: '', showEdit: false } },
@@ -680,26 +679,6 @@ function createMemoWidget() {
   renderAllWidgets();
 }
 
-function createBoardWidget() {
-  const scale = FONT_SCALE_MAP[(toolkitState.settings && toolkitState.settings.fontScale) || 3] || 1.25;
-  const offset = (toolkitState.widgets.length % 6) * 26;
-  const boardId = 'board_' + Date.now();
-  toolkitState.topZ += 1;
-  toolkitState.widgets.push({
-    id: boardId,
-    type: 'board',
-    title: '칠판 판서',
-    x: 80 + offset,
-    y: 40 + offset,
-    w: Math.round(540 * scale),
-    h: Math.round(380 * scale),
-    z: toolkitState.topZ,
-    data: { html: '', fontSize: 60 }
-  });
-  saveToolkitState();
-  renderAllWidgets();
-}
-
 function createQrWidget() {
   const scale = FONT_SCALE_MAP[(toolkitState.settings && toolkitState.settings.fontScale) || 3] || 1.25;
   const offset = (toolkitState.widgets.length % 6) * 26;
@@ -734,7 +713,7 @@ function closeWidget(id) {
   }
   const hadMax = toolkitState.widgets.some(w => w.maximized);
   const target = toolkitState.widgets.find(w => w.id === id);
-  if (target && target.type !== 'memo' && target.type !== 'board' && target.type !== 'qr') {
+  if (target && target.type !== 'memo' && target.type !== 'qr') {
     if (!toolkitState.savedData) toolkitState.savedData = {};
     if (!toolkitState.savedLayout) toolkitState.savedLayout = {};
     toolkitState.savedData[target.type] = JSON.parse(JSON.stringify(target.data || {}));
