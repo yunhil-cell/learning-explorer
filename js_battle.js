@@ -564,6 +564,7 @@ async function fleeBattle() {
     battleState.isAutoRunning = false;
     battleState.isFleeing = true;
     clearTimeout(battleState.turnTimer);
+    if (typeof window.stopAllPixelFx === 'function') window.stopAllPixelFx();
 
     if (battleState.isTower) {
         document.getElementById('battleModal').style.display = 'none';
@@ -1110,8 +1111,8 @@ function processStatusEffects(isPlayer) {
     return canAct;
 }
 
-// 💡 신규 추가: 스킬 이펙트(GIF) 무한 반복/재생 헬퍼 함수
-function playSkillEffect(targetId, gifUrl, duration) {
+// 💡 신규 추가: 스킬 이펙트(GIF / pixelfx 하이브리드) 재생 헬퍼 함수
+function playSkillEffect(targetId, gifUrl, duration, fxOpts = {}) {
     if (!gifUrl || String(gifUrl).trim() === '' || String(gifUrl) === 'undefined' || String(gifUrl) === 'null' || String(gifUrl) === 'false') return;
 
     let effImg = document.getElementById(targetId);
@@ -1121,6 +1122,16 @@ function playSkillEffect(targetId, gifUrl, duration) {
 
     if (!effImg) return;
 
+    const effectRef = String(gifUrl).trim();
+    if (effectRef.toLowerCase().startsWith('fx:')) {
+        effImg.style.display = 'none';
+        effImg.src = '';
+        if (typeof window.playPixelFx === 'function') {
+            window.playPixelFx(effImg, effectRef, duration, fxOpts);
+        }
+        return;
+    }
+
     // 이중 방어: 로딩 실패 시 즉시 투명화
     effImg.onerror = function () { this.style.display = 'none'; };
     effImg.style.display = 'none';
@@ -1128,7 +1139,7 @@ function playSkillEffect(targetId, gifUrl, duration) {
 
     // 구글 드라이브 링크 차단을 막기 위해 순수 주소만 꽂고 0.05초 뒤 출력하여 강제 재생
     setTimeout(() => {
-        effImg.src = gifUrl;
+        effImg.src = effectRef;
         effImg.style.display = 'block';
     }, 50);
 
@@ -1609,7 +1620,7 @@ function monsterTurnAuto() {
             let eTime = Number(usedSkill.effect_time) || 1000;
             effectDelay = eTime;
             let isBuff = ['광폭화', '재생', '보호막'].includes(effectType);
-            playSkillEffect(isBuff ? 'monster' : 'player', usedSkill.effect_url, eTime);
+            playSkillEffect(isBuff ? 'monster' : 'player', usedSkill.effect_url, eTime, { flip: !isBuff });
         }
 
         // 버프/디버프 연산도 이펙트 종료 후 발동되도록 지연
@@ -3075,7 +3086,7 @@ function raidMonsterTurnAuto() {
         if (usedSkill.effect_url && String(usedSkill.effect_url).trim() !== '') {
             effectDelay = Number(usedSkill.effect_time) || 1000;
             let isBuff = ['광폭화', '재생', '보호막'].includes(effectType);
-            playSkillEffect(isBuff ? 'monster' : 'partyEffect_' + targetP.uiIndex, usedSkill.effect_url, effectDelay);
+            playSkillEffect(isBuff ? 'monster' : 'partyEffect_' + targetP.uiIndex, usedSkill.effect_url, effectDelay, { flip: !isBuff });
         }
 
         setTimeout(() => {

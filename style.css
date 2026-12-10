@@ -1203,6 +1203,22 @@ filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.6));
   display: none;
   z-index: 30;
 }
+.fx-overlay-canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 250px;
+  height: 250px;
+  image-rendering: pixelated;
+  pointer-events: none;
+  display: none;
+  z-index: 31;
+}
+.fx-overlay-canvas.is-mini {
+  width: 120px;
+  height: 120px;
+}
 
 /* 3인 파티 던전 가로 대열 */
 .party-stage-container {

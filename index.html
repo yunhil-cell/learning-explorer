@@ -219,6 +219,129 @@
     </div>
   </div>
 
+  <script type="module">
+    const PIXELFX_CORE_URL = './vendor/pixelfx/src/core/index.js';
+    const PIXELFX_FX_BASE = './vendor/pixelfx/src/fx/';
+    const fxModuleCache = new Map();
+    const activeLoops = new Map();
+    let corePromise = null;
+
+    function loadCore() {
+      if (!corePromise) corePromise = import(PIXELFX_CORE_URL);
+      return corePromise;
+    }
+
+    function parseFxSpec(rawSpec) {
+      const cleaned = String(rawSpec || '').trim().replace(/^fx:/i, '');
+      const qIdx = cleaned.indexOf('?');
+      const fxPath = (qIdx === -1 ? cleaned : cleaned.slice(0, qIdx)).replace(/^\/+|\/+$/g, '');
+      const params = new URLSearchParams(qIdx === -1 ? '' : cleaned.slice(qIdx + 1));
+      return { fxPath, params };
+    }
+
+    function stopCanvasLoop(canvas) {
+      const prev = activeLoops.get(canvas);
+      if (prev) {
+        cancelAnimationFrame(prev.rafId);
+        activeLoops.delete(canvas);
+      }
+      canvas.style.display = 'none';
+    }
+
+    window.stopAllPixelFx = function () {
+      Array.from(activeLoops.keys()).forEach(stopCanvasLoop);
+    };
+
+    window.playPixelFx = async function (anchorEl, fxSpec, durationMs = 800, extraOpts = {}) {
+      if (!anchorEl || !anchorEl.parentElement) return;
+      const { fxPath, params } = parseFxSpec(fxSpec);
+      if (!/^[a-z0-9/_-]+$/i.test(fxPath)) return;
+
+      const parent = anchorEl.parentElement;
+      const isMini = anchorEl.classList.contains('effect-overlay-mini') || anchorEl.id.startsWith('partyEffect_');
+      let canvas = parent.querySelector('.fx-overlay-canvas');
+      if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.className = 'fx-overlay-canvas' + (isMini ? ' is-mini' : '');
+        parent.appendChild(canvas);
+      } else {
+        canvas.classList.toggle('is-mini', isMini);
+      }
+
+      stopCanvasLoop(canvas);
+
+      try {
+        const core = await loadCore();
+        if (!fxModuleCache.has(fxPath)) {
+          fxModuleCache.set(fxPath, import(PIXELFX_FX_BASE + fxPath + '.js'));
+        }
+        const mod = await fxModuleCache.get(fxPath);
+
+        const fw = 128;
+        const fh = 128;
+        if (canvas.width !== fw) canvas.width = fw;
+        if (canvas.height !== fh) canvas.height = fh;
+
+        const ctx = canvas.getContext('2d');
+        const frame = core.createFrame(fw, fh);
+        const image = ctx.createImageData(fw, fh);
+
+        const palKey = params.get('palette');
+        const palette = palKey && core.PAL && core.PAL[palKey] ? core.PAL[palKey] : undefined;
+        const flipParam = params.get('flip');
+        const flip = flipParam !== null ? (flipParam === '1' || flipParam === 'true') : Boolean(extraOpts.flip);
+        const seedParam = params.get('seed');
+        const x = params.has('x') ? Number(params.get('x')) : Math.floor(fw / 2);
+        const y = params.has('y') ? Number(params.get('y')) : Math.floor(fh * 0.56);
+
+        const fxOpts = { x, y, flip };
+        if (palette) fxOpts.palette = palette;
+        if (seedParam !== null && !Number.isNaN(Number(seedParam))) fxOpts.seed = Number(seedParam);
+
+        const fx = core.createFx(mod, fxOpts);
+        const durSec = Math.max(0.25, (Number(durationMs) || 800) / 1000);
+        const isLoop = Boolean(mod.meta && mod.meta.loop);
+        const metaDur = (mod.meta && Number(mod.meta.duration)) || durSec;
+        const speedScale = isLoop ? 1 : Math.min(2.5, Math.max(0.5, metaDur / durSec));
+
+        canvas.style.display = 'block';
+        const state = { rafId: 0, stopped: false };
+        activeLoops.set(canvas, state);
+
+        let last = null;
+        let elapsed = 0;
+
+        const tick = (now) => {
+          if (activeLoops.get(canvas) !== state) return;
+          const rawDt = last === null ? (1 / 60) : Math.min((now - last) / 1000, 0.1);
+          last = now;
+          elapsed += rawDt;
+
+          if (isLoop && !state.stopped && elapsed >= durSec * 0.72) {
+            state.stopped = true;
+            fx.stop();
+          }
+
+          fx.update(rawDt * speedScale);
+          core.clearFrame(frame);
+          fx.draw(frame);
+          core.composite(frame, image.data, null);
+          ctx.putImageData(image, 0, 0);
+
+          if ((typeof fx.done === 'function' && fx.done()) || elapsed >= durSec + 0.35) {
+            stopCanvasLoop(canvas);
+            return;
+          }
+          state.rafId = requestAnimationFrame(tick);
+        };
+
+        state.rafId = requestAnimationFrame(tick);
+      } catch (err) {
+        console.warn('PixelFX 재생 실패(' + fxPath + '):', err);
+        stopCanvasLoop(canvas);
+      }
+    };
+  </script>
   <script src="js_core.js"></script>
   <script src="js_expedition.js"></script>
   <script src="js_shop.js"></script>
