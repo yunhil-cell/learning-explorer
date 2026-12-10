@@ -305,27 +305,43 @@
         const spriteW = spriteEl.offsetWidth || parseFloat(spriteEl.style.width) || (isMini ? 85 : 140);
         const spriteH = spriteEl.offsetHeight || parseFloat(spriteEl.style.height) || (isMini ? 85 : 140);
 
+        const ox = (meta.origin && Number.isFinite(meta.origin[0])) ? meta.origin[0] : (fw / 2);
+        const oy = (meta.origin && Number.isFinite(meta.origin[1])) ? meta.origin[1] : (fh / 2);
+        const isCasterOrigin = !isFly && (ox / fw < 0.32) && Boolean(stageEl && fromEl && !parent.contains(fromEl));
+
+        if (isCasterOrigin && canvas.parentElement !== stageEl) {
+          stageEl.appendChild(canvas);
+        } else if (!isCasterOrigin && !isFly && canvas.parentElement !== parent) {
+          parent.appendChild(canvas);
+        }
+
         let flip = flipParam !== null ? (flipParam === '1' || flipParam === 'true') : Boolean(extraOpts.flip);
         let flyStart = null;
         let flyEnd = null;
+        let beamRect = null;
 
-        if (isFly) {
+        if ((isFly || isCasterOrigin) && stageEl && fromEl) {
           const stRect = stageEl.getBoundingClientRect();
           const frRect = fromEl.getBoundingClientRect();
           const toRect = spriteEl.getBoundingClientRect();
           if (stRect.width > 0 && frRect.width > 0 && toRect.width > 0) {
-            const sx = (frRect.left + frRect.width / 2) - stRect.left + (Number(params.get('dx')) || 0);
-            const sy = (frRect.top + frRect.height * 0.52) - stRect.top + (Number(params.get('dy')) || 0);
-            const ex = (toRect.left + toRect.width / 2) - stRect.left + (Number(params.get('dx')) || 0);
-            const ey = (toRect.top + toRect.height * 0.52) - stRect.top + (Number(params.get('dy')) || 0);
+            const dxOff = Number(params.get('dx')) || 0;
+            const dyOff = Number(params.get('dy')) || 0;
+            const isGround = (meta.bg === 'ground') || (oy / fh >= 0.68);
+            const sx = (frRect.left + frRect.width / 2) - stRect.left + dxOff;
+            const sy = (frRect.top + frRect.height * (isCasterOrigin && isGround ? 0.92 : 0.52)) - stRect.top + dyOff;
+            const ex = (toRect.left + toRect.width / 2) - stRect.left + dxOff;
+            const ey = (toRect.top + toRect.height * 0.52) - stRect.top + dyOff;
             if (flipParam === null) flip = ex < sx;
-            flyStart = { x: sx, y: sy };
-            flyEnd = { x: ex, y: ey };
+            if (isFly) {
+              flyStart = { x: sx, y: sy };
+              flyEnd = { x: ex, y: ey };
+            } else if (isCasterOrigin) {
+              beamRect = { sx, sy, ex, ey, frH: frRect.height };
+            }
           }
         }
 
-        const ox = (meta.origin && Number.isFinite(meta.origin[0])) ? meta.origin[0] : (fw / 2);
-        const oy = (meta.origin && Number.isFinite(meta.origin[1])) ? meta.origin[1] : (fh / 2);
         const fxX = params.has('x') ? Number(params.get('x')) : (flip ? (fw - ox) : ox);
         const fxY = params.has('y') ? Number(params.get('y')) : oy;
 
@@ -335,14 +351,24 @@
         const maxH = (flyStart ? 160 : (isMini ? 150 : 240)) * userScale;
         const cssScale = Math.min(baseScale, maxW / fw, maxH / fh);
 
-        canvas.style.width = Math.round(fw * cssScale) + 'px';
-        canvas.style.height = Math.round(fh * cssScale) + 'px';
-        canvas.style.transform = 'none';
-
         const durSec = Math.max(0.25, (Number(durationMs) || 800) / 1000);
         let flyAnim = null;
 
-        if (flyStart && flyEnd) {
+        if (beamRect) {
+          const dist = Math.max(50, Math.abs(beamRect.ex - beamRect.sx));
+          const spanPx = Math.max(40, fw - ox - 16);
+          const scaleX = Math.max(0.85, Math.min(3.5, dist / spanPx)) * userScale;
+          const scaleY = Math.min(Math.max(1.4, beamRect.frH / 56), 210 / fh) * userScale;
+          canvas.style.width = Math.round(fw * scaleX) + 'px';
+          canvas.style.height = Math.round(fh * scaleY) + 'px';
+          canvas.style.transform = 'none';
+          canvas.style.left = Math.round(beamRect.sx - (fxX * scaleX)) + 'px';
+          canvas.style.top = Math.round(beamRect.sy - (fxY * scaleY)) + 'px';
+          canvas.style.zIndex = '35';
+        } else if (flyStart && flyEnd) {
+          canvas.style.width = Math.round(fw * cssScale) + 'px';
+          canvas.style.height = Math.round(fh * cssScale) + 'px';
+          canvas.style.transform = 'none';
           const sLeft = Math.round(flyStart.x - (fxX * cssScale));
           const sTop = Math.round(flyStart.y - (fxY * cssScale));
           const eLeft = Math.round(flyEnd.x - (fxX * cssScale));
@@ -359,6 +385,9 @@
             { duration: flyMs, easing: 'ease-out', fill: 'forwards' }
           );
         } else {
+          canvas.style.width = Math.round(fw * cssScale) + 'px';
+          canvas.style.height = Math.round(fh * cssScale) + 'px';
+          canvas.style.transform = 'none';
           const isGround = (meta.bg === 'ground') || (oy / fh >= 0.68);
           const anchorX = spriteEl.offsetLeft + (spriteW / 2) + (Number(params.get('dx')) || 0);
           const anchorY = spriteEl.offsetTop + (spriteH * (isGround ? 0.92 : 0.52)) + (Number(params.get('dy')) || 0);
