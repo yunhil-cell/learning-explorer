@@ -2127,7 +2127,7 @@ function showUiAlert(title, message, onOkCode) {
     document.getElementById('uiPopupTitle').innerHTML = title;
     document.getElementById('uiPopupMessage').innerHTML = message;
     document.getElementById('uiPopupButtons').innerHTML =
-        '<button style="flex:1; padding:12px; border-radius:10px; border:none; background:var(--Highlight); color:black; font-weight:bold; font-size:1.1em; cursor:pointer;" onclick="closeUiPopup(); ' + (onOkCode || '') + '">확인</button>';
+        '<button style="flex:1; padding:12px; border-radius:10px; border:none; background:var(--Highlight); color:white; font-weight:bold; font-size:1.1em; cursor:pointer;" onclick="closeUiPopup(); ' + (onOkCode || '') + '">확인</button>';
     document.getElementById('uiPopup').style.display = 'flex';
 }
 
@@ -2755,7 +2755,7 @@ function openJobAdvancementModal() {
                 </div>
 
                 <button class="btn-main" style="background:${advColor}; color:white; font-size:1.05em; padding:12px; margin-top:10px; font-weight:bold;"
-                        onclick="showUiConfirm('⚔️ 2차 전직 확정', '<b>[${adv.name}]</b>(으)로 전직하시겠습니까?<br><br>▪ 전용 스킬 [${adv.skill.name}] 자동 지급 및 장착<br>▪ 전용 외형 [${adv.skin.name}] 즉시 지급<br>▪ 고유 칭호 ${adv.title} 자동 부여<br><br><span style=\\'color:#ff4d4d; font-size:0.8em;\\'>※ 전직 후에는 되돌릴 수 없습니다.</span>', 'executeJobAdvancement(\\'${advKey}\\')')">
+                        onclick="showUiConfirm('⚔️ 2차 전직 확정', '<b>[${adv.name}]</b>(으)로 전직하시겠습니까?<br><br>▪ 전용 스킬 [${adv.skill.name}] 자동 지급 및 장착<br>▪ 전용 외형 [${adv.skin.name}] 즉시 지급<br>▪ 고유 칭호 ${adv.title} 자동 부여<br><br><span style=\\'color:var(--TextPoint); font-size:0.8em;\\'>※ 전직 후에는 되돌릴 수 없습니다.</span>', 'executeJobAdvancement(\\'${advKey}\\')')">
                     ${adv.name}(으)로 전직하기
                 </button>
             </div>

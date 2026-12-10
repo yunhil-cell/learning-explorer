@@ -39,7 +39,7 @@ function buyShopItem(itemId) {
     }
 
     if (currentMoney < cost) {
-        showUiAlert("⚠️ 자금 부족", "소지한 재화가 부족합니다.<br><span style='font-size:0.9em; color:#aaa;'>(필요: " + cost + gameCurrency + " / 보유: " + currentMoney + gameCurrency + ")</span>", "");
+        showUiAlert("⚠️ 자금 부족", "소지한 재화가 부족합니다.<br><span style='font-size:0.9em; color:var(--TextSub);'>(필요: " + cost + gameCurrency + " / 보유: " + currentMoney + gameCurrency + ")</span>", "");
         return;
     }
 
@@ -1466,7 +1466,7 @@ function promptDrawMercenary() {
     const currentMoney = Number(currentStudent.game_money) || 0;
 
     if (currentMoney < cost) {
-        showUiAlert("⚠️ 자금 부족", "소지한 재화가 부족합니다.<br><span style='font-size:0.9em; color:#aaa;'>(필요: " + cost + " " + gameCurrency + " / 보유: " + currentMoney + " " + gameCurrency + ")</span>", "");
+        showUiAlert("⚠️ 자금 부족", "소지한 재화가 부족합니다.<br><span style='font-size:0.9em; color:var(--TextSub);'>(필요: " + cost + " " + gameCurrency + " / 보유: " + currentMoney + " " + gameCurrency + ")</span>", "");
         return;
     }
 

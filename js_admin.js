@@ -642,7 +642,7 @@ function checkTeacherPin(inputPin) {
         isTeacherMode = true;
         window.isTeacherMode = true;
         updateTeacherBtnUI(); // UI 즉시 빨간색으로 변경
-        showUiAlert('🔓 승인 완료', '교사 모드가 활성화되었습니다.<br><span style="font-size:0.8em; color:#aaa;">(학생들의 장비를 강화할 수 있습니다.<br>마지막 동작 후 5분 뒤 자동 잠금)</span>', '');
+        showUiAlert('🔓 승인 완료', '교사 모드가 활성화되었습니다.<br><span style="font-size:0.8em; color:var(--TextSub);">(학생들의 장비를 강화할 수 있습니다.<br>마지막 동작 후 5분 뒤 자동 잠금)</span>', '');
 
         clearTimeout(teacherModeTimer);
         teacherModeTimer = setTimeout(disableTeacherMode, 300000); // 300초 타이머 시작
@@ -1439,7 +1439,7 @@ async function toggleNoticeStatus(noticeId, isActive) {
 
 // 💡 [신규] 공지사항 삭제 프롬프트 및 실행
 function deleteNoticePrompt(noticeId) {
-    showUiConfirm("⚠️ 공지 삭제", "이 공지사항을 완전히 삭제하시겠습니까?<br><span style='font-size:0.8em; color:#aaa;'>(시트에서도 영구 삭제됩니다)</span>", "executeDeleteNotice('" + noticeId + "')");
+    showUiConfirm("⚠️ 공지 삭제", "이 공지사항을 완전히 삭제하시겠습니까?<br><span style='font-size:0.8em; color:var(--TextSub);'>(시트에서도 영구 삭제됩니다)</span>", "executeDeleteNotice('" + noticeId + "')");
 }
 
 async function executeDeleteNotice(noticeId) {

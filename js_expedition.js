@@ -42,7 +42,7 @@ function drawStatUI() {
         '</div>' +
         '<div style="display:flex; gap:10px; margin-top:20px;">' +
         '  <button style="flex:1; padding:15px; border-radius:10px; border:none; background:#444; color:white; font-size:1.1em; cursor:pointer;" onclick="renderDashboard()">취소</button>' +
-        '  <button style="flex:1; padding:15px; border-radius:10px; border:none; background:var(--' + currentStudent.blessing + '); color:black; font-weight:bold; font-size:1.1em; cursor:pointer;" onclick="saveStats()">저장</button>' +
+        '  <button style="flex:1; padding:15px; border-radius:10px; border:none; background:var(--' + currentStudent.blessing + '); color:white; text-shadow:0 1px 2px rgba(0,0,0,0.4); font-weight:bold; font-size:1.1em; cursor:pointer;" onclick="saveStats()">저장</button>' +
         '</div>';
 }
 
@@ -256,7 +256,7 @@ function attemptEnhance(currentLv, finalProb, cost, currentFailCount, currency) 
 
         showUiAlert(
             "⚠️ 자금 부족",
-            "소지한 재화가 부족합니다.<br><span style='font-size:0.9em; color:#aaa;'>(필요: " + cost + gameCurrency + " / 보유: " + currentMoney + gameCurrency + ")</span>",
+            "소지한 재화가 부족합니다.<br><span style='font-size:0.9em; color:var(--TextSub);'>(필요: " + cost + gameCurrency + " / 보유: " + currentMoney + gameCurrency + ")</span>",
             ""
         );
 
@@ -590,12 +590,12 @@ function showSkillDetail(skillId) {
         '<h2 style="color:var(--Highlight); display:flex; align-items:center; justify-content:center;">' +
         iconDisplay + sk.name +
         '</h2>' +
-        '<div style="background:#222; padding:20px; border-radius:10px; margin-bottom:20px; border:1px solid #444; text-align:left;">' +
+        '<div style="background:#222; color:#E2E8F0; padding:20px; border-radius:10px; margin-bottom:20px; border:1px solid #444; text-align:left;">' +
         '<p><b>설명:</b> ' + sk.description + '</p>' +
         '<p><b>대상:</b> ' + sk.target_type + ' | <b>타입:</b> ' + sk.effect_type + '</p>' +
         '<p><b>기본위력:</b> ' + sk.base_value + ' | <b>계수:</b> ' + sk.scaling_stat + ' x' + (sk.multiplier ?? sk.muliplier ?? 1.0) + '</p>' +
         '<p><b>특수효과:</b> ' + sk.special_effect + ' (' + sk.duration + '턴)</p>' +
-        '<p style="color:#ff4d4d;"><b>쿨타임:</b> ' + sk.cooldown + '턴</p>' +
+        '<p style="color:#F87171;"><b>쿨타임:</b> ' + sk.cooldown + '턴</p>' +
         '</div>' +
         '<button class="btn-main" onclick="equipSkill(\'' + sk.skill_id + '\')">이 스킬 장착하기</button>' +
         '<button class="btn-main" style="background:#444;" onclick="openEquipUI(' + currentTargetSlot + ')">목록으로</button>';

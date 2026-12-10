@@ -36,7 +36,7 @@ function openStageSelection() {
     const currentWeekly = currentStudent.weekly_battles !== undefined ? Number(currentStudent.weekly_battles) : maxWeekly;
 
     if (currentWeekly <= 0) {
-        showUiAlert('🚫 입장 불가', '이번 주 모험 횟수를 모두 소진했습니다.<br><span style="font-size:0.8em; color:#aaa;">(매주 월요일 자정 초기화)</span>', '');
+        showUiAlert('🚫 입장 불가', '이번 주 모험 횟수를 모두 소진했습니다.<br><span style="font-size:0.8em; color:var(--TextSub);">(매주 월요일 자정 초기화)</span>', '');
         return;
     }
 
@@ -51,7 +51,7 @@ function openStageSelection() {
 
             const isFleePenalty = remainMs <= (2 * 60 * 60 * 1000);
             const penaltyTitle = isFleePenalty ? '🏃 후퇴 후 재정비 중' : '🩹 중상 (회복 중)';
-            showUiAlert(penaltyTitle, '부상 또는 패널티로 인해 회복 중입니다.<br><br><span style="color:#ff4d4d; font-weight:bold; font-size:1.2em;">남은 시간: ' + remainH + '시간 ' + remainM + '분</span>', '');
+            showUiAlert(penaltyTitle, '부상 또는 패널티로 인해 회복 중입니다.<br><br><span style="color:var(--TextPoint); font-weight:bold; font-size:1.2em;">남은 시간: ' + remainH + '시간 ' + remainM + '분</span>', '');
             return;
         }
     }
@@ -190,7 +190,7 @@ async function enterBattle(monsterId, isBoss = false) {
             : maxW;
 
         if (curW <= 0) {
-            showUiAlert('🚫 입장 불가', '이번 주 모험 횟수를 모두 소진했습니다.<br><span style="font-size:0.8em; color:#aaa;">(매주 월요일 자정 초기화)</span>', '');
+            showUiAlert('🚫 입장 불가', '이번 주 모험 횟수를 모두 소진했습니다.<br><span style="font-size:0.8em; color:var(--TextSub);">(매주 월요일 자정 초기화)</span>', '');
             return;
         }
 
@@ -221,7 +221,7 @@ async function enterBattle(monsterId, isBoss = false) {
             hideGlobalLoading();
 
             if (!tx.committed) {
-                showUiAlert('🚫 입장 불가', '이번 주 모험 횟수를 모두 소진했습니다.<br><span style="font-size:0.8em; color:#aaa;">(매주 월요일 자정 초기화)</span>', 'renderDashboard()');
+                showUiAlert('🚫 입장 불가', '이번 주 모험 횟수를 모두 소진했습니다.<br><span style="font-size:0.8em; color:var(--TextSub);">(매주 월요일 자정 초기화)</span>', 'renderDashboard()');
                 return;
             }
         } catch (err) {
@@ -589,7 +589,7 @@ async function fleeBattle() {
             content: `${currentRaidDungeon ? currentRaidDungeon.dungeon_name : '던전'} (${raidParty.join(', ')}) -> 중도 후퇴`
         });
 
-        showUiAlert("🏃 레이드 포기", "파티 레이드에서 후퇴했습니다.<br><span style='color:#ff4d4d; font-size:0.9em;'>(소모된 던전 탐험 기회는 복구되지 않습니다.)</span>", "renderDashboard()");
+        showUiAlert("🏃 레이드 포기", "파티 레이드에서 후퇴했습니다.<br><span style='color:var(--TextPoint); font-size:0.9em;'>(소모된 던전 탐험 기회는 복구되지 않습니다.)</span>", "renderDashboard()");
         return;
     }
 
@@ -611,9 +611,9 @@ async function fleeBattle() {
         });
 
         if (battleState.isBoss) {
-            showUiAlert("🏃 보스전 이탈", "보스의 무시무시한 힘에 압도당해 도망쳤습니다!<br><br><span style='font-size:0.95em; color:#ff4d4d;'>(재정비를 위해 <b style='color:white;'>2시간 동안</b> 모든 사냥 및 보스전 진입이 금지됩니다.)</span>", "renderDashboard()");
+            showUiAlert("🏃 보스전 이탈", "보스의 무시무시한 힘에 압도당해 도망쳤습니다!<br><br><span style='font-size:0.95em; color:var(--TextPoint);'>(재정비를 위해 <b style='color:var(--TextMain);'>2시간 동안</b> 모든 사냥 및 보스전 진입이 금지됩니다.)</span>", "renderDashboard()");
         } else {
-            showUiAlert("🏃 전략적 후퇴", "전투에서 안전하게 도망쳐 <b>사냥 기회 1회가 보존되었습니다!</b><br><br><span style='font-size:0.95em; color:#ff4d4d;'>(재정비를 위해 <b style='color:white;'>2시간 동안</b> 치료가 필요합니다.)</span>", "renderDashboard()");
+            showUiAlert("🏃 전략적 후퇴", "전투에서 안전하게 도망쳐 <b>사냥 기회 1회가 보존되었습니다!</b><br><br><span style='font-size:0.95em; color:var(--TextPoint);'>(재정비를 위해 <b style='color:var(--TextMain);'>2시간 동안</b> 치료가 필요합니다.)</span>", "renderDashboard()");
         }
     } catch (err) {
         hideGlobalLoading();
@@ -1775,8 +1775,8 @@ function showBattleResult(isWin) {
             });
 
             const alertMsg = !battleState.isBoss
-                ? "아쉽게도 쓰러지고 말았습니다...<br><br><span style='color:var(--Highlight); font-weight:bold;'>소중한 사냥 기회 1회는 안전하게 보존되었습니다!</span><br><span style='font-size:0.9em; color:#ff4d4d;'>(부상 치료를 위해 8시간 동안 치료가 필요합니다.)</span>"
-                : "아쉽게도 쓰러지고 말았습니다...<br><br><span style='font-size:0.9em; color:#ff4d4d;'>(8시간 동안 전투에 진입할 수 없습니다)</span>";
+                ? "아쉽게도 쓰러지고 말았습니다...<br><br><span style='color:var(--Highlight); font-weight:bold;'>소중한 사냥 기회 1회는 안전하게 보존되었습니다!</span><br><span style='font-size:0.9em; color:var(--TextPoint);'>(부상 치료를 위해 8시간 동안 치료가 필요합니다.)</span>"
+                : "아쉽게도 쓰러지고 말았습니다...<br><br><span style='font-size:0.9em; color:var(--TextPoint);'>(8시간 동안 전투에 진입할 수 없습니다)</span>";
 
             showUiAlert("☠️ 전투 패배", alertMsg, "document.getElementById('battleModal').style.display = 'none'; renderDashboard();");
         }).catch(async err => {
@@ -2116,7 +2116,7 @@ function openStudentRaidSetup() {
     const maxRaid = Number(sysConfig.max_weekly_raid) || 1;
     const weeklyRaid = (currentStudent.weekly_raid !== undefined && currentStudent.weekly_raid !== "") ? Number(currentStudent.weekly_raid) : maxRaid;
     if (weeklyRaid <= 0) {
-        showUiAlert('🚫 입장 불가', '이번 주 파티 던전 탐험 기회를 모두 소진했습니다.<br><span style="font-size:0.8em; color:#aaa;">(매주 월요일 자정 초기화)</span>', '');
+        showUiAlert('🚫 입장 불가', '이번 주 파티 던전 탐험 기회를 모두 소진했습니다.<br><span style="font-size:0.8em; color:var(--TextSub);">(매주 월요일 자정 초기화)</span>', '');
         return;
     }
 
@@ -3237,7 +3237,7 @@ async function finishRaid(isSuccess) {
         // 입장 시 이미 3명 모두의 횟수가 원자적으로 확정되었으므로 추가 저장 불필요
         showUiAlert(
             "💀 던전 탐험 실패",
-            "파티가 전멸하여 보상을 얻지 못했습니다...<br><br><span style='color:#ff4d4d; font-size:0.9em;'>(참여한 파티원 전원의 탐험 기회가 1 차감됩니다.)</span>",
+            "파티가 전멸하여 보상을 얻지 못했습니다...<br><br><span style='color:var(--TextPoint); font-size:0.9em;'>(참여한 파티원 전원의 탐험 기회가 1 차감됩니다.)</span>",
             "renderDashboard()"
         );
 
@@ -3437,7 +3437,7 @@ function checkBossEntry(bossId) {
 
             const isFleePenalty = remainMs <= (2 * 60 * 60 * 1000);
             const penaltyTitle = isFleePenalty ? '🏃 후퇴 후 재정비 중' : '🩹 중상 (회복 중)';
-            showUiAlert(penaltyTitle, '부상 또는 패널티로 인해 회복 중입니다.<br>완치되기 전에는 보스에게 도전할 수 없습니다!<br><br><span style="color:#ff4d4d; font-weight:bold; font-size:1.2em;">남은 시간: ' + remainH + '시간 ' + remainM + '분</span>', '');
+            showUiAlert(penaltyTitle, '부상 또는 패널티로 인해 회복 중입니다.<br>완치되기 전에는 보스에게 도전할 수 없습니다!<br><br><span style="color:var(--TextPoint); font-weight:bold; font-size:1.2em;">남은 시간: ' + remainH + '시간 ' + remainM + '분</span>', '');
             return;
         }
     }
@@ -3551,7 +3551,7 @@ function checkAndStartTower() {
     const maxTower = Number(sysConfig.max_weekly_tower) || 1;
     const weeklyTower = (currentStudent.weekly_tower !== undefined && currentStudent.weekly_tower !== "") ? Number(currentStudent.weekly_tower) : maxTower;
     if (weeklyTower <= 0) {
-        showUiAlert('🚫 입장 불가', '이번 주 도전의 탑 기회를 모두 소진했습니다.<br><span style="font-size:0.8em; color:#aaa;">(매주 월요일 자정 초기화)</span>', '');
+        showUiAlert('🚫 입장 불가', '이번 주 도전의 탑 기회를 모두 소진했습니다.<br><span style="font-size:0.8em; color:var(--TextSub);">(매주 월요일 자정 초기화)</span>', '');
         return;
     }
     showUiConfirm("🗼 도전의 탑", "도전의 탑은 쉴 틈 없이 23층까지 진행되는 서바이벌입니다.<br>도중에 패배하거나 이탈하면 즉시 정산됩니다.<br><br>도전하시겠습니까?", "startTower()");
@@ -3828,7 +3828,7 @@ async function endTowerAndReward(isMaxClear = false) {
             `<br>보상: <b style="color:var(--Highlight);">[현실 재화] ${rmAmount}${realCurrency} 교환권</b>`;
     } else {
         msg +=
-            `<br><span style="color:#aaa;">아쉽게도 보상을 획득하지 못했습니다.</span>`;
+            `<br><span style="color:var(--TextSub);">아쉽게도 보상을 획득하지 못했습니다.</span>`;
     }
 
     showGlobalLoading("🗼 도전의 탑 결과 저장 중...");
