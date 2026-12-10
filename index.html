@@ -243,6 +243,7 @@
       const prev = activeLoops.get(canvas);
       if (prev) {
         cancelAnimationFrame(prev.rafId);
+        if (prev.flyAnim) prev.flyAnim.cancel();
         activeLoops.delete(canvas);
       }
       canvas.style.display = 'none';
@@ -258,13 +259,19 @@
       if (!/^[a-z0-9/_-]+$/i.test(fxPath)) return;
 
       const parent = anchorEl.parentElement;
+      const stageEl = anchorEl.closest('.battle-stage');
+      const fromEl = extraOpts.fromId ? document.getElementById(extraOpts.fromId) : null;
+      const isFly = extraOpts.motion === 'fly' && stageEl && fromEl;
       const isMini = anchorEl.classList.contains('effect-overlay-mini') || anchorEl.id.startsWith('partyEffect_');
-      let canvas = parent.querySelector('.fx-overlay-canvas');
+
+      const host = isFly ? stageEl : parent;
+      const selector = isFly ? '.fx-fly-canvas' : '.fx-overlay-canvas:not(.fx-fly-canvas)';
+      let canvas = host.querySelector(selector);
       if (!canvas) {
         canvas = document.createElement('canvas');
-        canvas.className = 'fx-overlay-canvas' + (isMini ? ' is-mini' : '');
-        parent.appendChild(canvas);
-      } else {
+        canvas.className = 'fx-overlay-canvas' + (isFly ? ' fx-fly-canvas' : (isMini ? ' is-mini' : ''));
+        host.appendChild(canvas);
+      } else if (!isFly) {
         canvas.classList.toggle('is-mini', isMini);
       }
 
@@ -290,13 +297,7 @@
         const palKey = params.get('palette');
         const palette = palKey && core.PAL && core.PAL[palKey] ? core.PAL[palKey] : undefined;
         const flipParam = params.get('flip');
-        const flip = flipParam !== null ? (flipParam === '1' || flipParam === 'true') : Boolean(extraOpts.flip);
         const seedParam = params.get('seed');
-
-        const ox = (meta.origin && Number.isFinite(meta.origin[0])) ? meta.origin[0] : (fw / 2);
-        const oy = (meta.origin && Number.isFinite(meta.origin[1])) ? meta.origin[1] : (fh / 2);
-        const fxX = params.has('x') ? Number(params.get('x')) : (flip ? (fw - ox) : ox);
-        const fxY = params.has('y') ? Number(params.get('y')) : oy;
 
         const spriteEl = parent.querySelector(
           'img.avatar-skin, img.monster-stage-img, img.merc-mini-img, img:not(.avatar-aura):not([id*="Effect"])'
@@ -304,34 +305,79 @@
         const spriteW = spriteEl.offsetWidth || parseFloat(spriteEl.style.width) || (isMini ? 85 : 140);
         const spriteH = spriteEl.offsetHeight || parseFloat(spriteEl.style.height) || (isMini ? 85 : 140);
 
+        let flip = flipParam !== null ? (flipParam === '1' || flipParam === 'true') : Boolean(extraOpts.flip);
+        let flyStart = null;
+        let flyEnd = null;
+
+        if (isFly) {
+          const stRect = stageEl.getBoundingClientRect();
+          const frRect = fromEl.getBoundingClientRect();
+          const toRect = spriteEl.getBoundingClientRect();
+          if (stRect.width > 0 && frRect.width > 0 && toRect.width > 0) {
+            const sx = (frRect.left + frRect.width / 2) - stRect.left + (Number(params.get('dx')) || 0);
+            const sy = (frRect.top + frRect.height * 0.52) - stRect.top + (Number(params.get('dy')) || 0);
+            const ex = (toRect.left + toRect.width / 2) - stRect.left + (Number(params.get('dx')) || 0);
+            const ey = (toRect.top + toRect.height * 0.52) - stRect.top + (Number(params.get('dy')) || 0);
+            if (flipParam === null) flip = ex < sx;
+            flyStart = { x: sx, y: sy };
+            flyEnd = { x: ex, y: ey };
+          }
+        }
+
+        const ox = (meta.origin && Number.isFinite(meta.origin[0])) ? meta.origin[0] : (fw / 2);
+        const oy = (meta.origin && Number.isFinite(meta.origin[1])) ? meta.origin[1] : (fh / 2);
+        const fxX = params.has('x') ? Number(params.get('x')) : (flip ? (fw - ox) : ox);
+        const fxY = params.has('y') ? Number(params.get('y')) : oy;
+
         const userScale = params.has('scale') ? Math.max(0.3, Number(params.get('scale')) || 1) : 1;
         const baseScale = Math.max(1.4, Math.min(2.8, spriteH / 56)) * userScale;
-        const maxW = (isMini ? 160 : 250) * userScale;
-        const maxH = (isMini ? 150 : 240) * userScale;
+        const maxW = (flyStart ? 190 : (isMini ? 160 : 250)) * userScale;
+        const maxH = (flyStart ? 160 : (isMini ? 150 : 240)) * userScale;
         const cssScale = Math.min(baseScale, maxW / fw, maxH / fh);
 
-        const isGround = (meta.bg === 'ground') || (oy / fh >= 0.68);
-        const anchorX = spriteEl.offsetLeft + (spriteW / 2) + (Number(params.get('dx')) || 0);
-        const anchorY = spriteEl.offsetTop + (spriteH * (isGround ? 0.92 : 0.52)) + (Number(params.get('dy')) || 0);
-
-        canvas.style.left = Math.round(anchorX - (fxX * cssScale)) + 'px';
-        canvas.style.top = Math.round(anchorY - (fxY * cssScale)) + 'px';
         canvas.style.width = Math.round(fw * cssScale) + 'px';
         canvas.style.height = Math.round(fh * cssScale) + 'px';
         canvas.style.transform = 'none';
+
+        const durSec = Math.max(0.25, (Number(durationMs) || 800) / 1000);
+        let flyAnim = null;
+
+        if (flyStart && flyEnd) {
+          const sLeft = Math.round(flyStart.x - (fxX * cssScale));
+          const sTop = Math.round(flyStart.y - (fxY * cssScale));
+          const eLeft = Math.round(flyEnd.x - (fxX * cssScale));
+          const eTop = Math.round(flyEnd.y - (fxY * cssScale));
+          canvas.style.left = sLeft + 'px';
+          canvas.style.top = sTop + 'px';
+          canvas.style.zIndex = '35';
+          const flyMs = Math.max(260, Math.round(durSec * 1000 * 0.78));
+          flyAnim = canvas.animate(
+            [
+              { left: sLeft + 'px', top: sTop + 'px' },
+              { left: eLeft + 'px', top: eTop + 'px' }
+            ],
+            { duration: flyMs, easing: 'ease-out', fill: 'forwards' }
+          );
+        } else {
+          const isGround = (meta.bg === 'ground') || (oy / fh >= 0.68);
+          const anchorX = spriteEl.offsetLeft + (spriteW / 2) + (Number(params.get('dx')) || 0);
+          const anchorY = spriteEl.offsetTop + (spriteH * (isGround ? 0.92 : 0.52)) + (Number(params.get('dy')) || 0);
+          canvas.style.left = Math.round(anchorX - (fxX * cssScale)) + 'px';
+          canvas.style.top = Math.round(anchorY - (fxY * cssScale)) + 'px';
+          canvas.style.zIndex = '31';
+        }
 
         const fxOpts = { x: fxX, y: fxY, flip };
         if (palette) fxOpts.palette = palette;
         if (seedParam !== null && !Number.isNaN(Number(seedParam))) fxOpts.seed = Number(seedParam);
 
         const fx = core.createFx(mod, fxOpts);
-        const durSec = Math.max(0.25, (Number(durationMs) || 800) / 1000);
         const isLoop = Boolean(meta.loop);
         const metaDur = Number(meta.duration) || durSec;
         const speedScale = isLoop ? 1 : Math.min(4.5, Math.max(0.5, metaDur / durSec));
 
         canvas.style.display = 'block';
-        const state = { rafId: 0, stopped: false };
+        const state = { rafId: 0, stopped: false, flyAnim };
         activeLoops.set(canvas, state);
 
         let last = null;

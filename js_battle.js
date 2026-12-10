@@ -565,6 +565,7 @@ async function fleeBattle() {
     battleState.isFleeing = true;
     clearTimeout(battleState.turnTimer);
     if (typeof window.stopAllPixelFx === 'function') window.stopAllPixelFx();
+    if (typeof stopAllMeleeSteps === 'function') stopAllMeleeSteps();
 
     if (battleState.isTower) {
         document.getElementById('battleModal').style.display = 'none';
@@ -1111,6 +1112,81 @@ function processStatusEffects(isPlayer) {
     return canAct;
 }
 
+// 💡 스킬 모션 자동 판별 (빈칸/auto -> 폴더명 기반 자동 분류, 수동 값 우선)
+function resolveSkillMotion(skillObj, isBuff) {
+    if (isBuff) return 'cast';
+    const raw = (skillObj && skillObj.effect_motion !== undefined)
+        ? String(skillObj.effect_motion).trim().toLowerCase()
+        : '';
+    if (['melee', 'fly', 'cast'].includes(raw)) return raw;
+
+    const ref = String((skillObj && skillObj.effect_url) || '').trim().toLowerCase();
+    if (!ref.startsWith('fx:')) return 'cast';
+    const fxPath = ref.slice(3).split('?')[0].replace(/^\/+/, '');
+    if (fxPath.startsWith('melee/')) return 'melee';
+    if (fxPath.startsWith('projectiles/')) return 'fly';
+    return 'cast';
+}
+
+const activeMeleeAnims = new Set();
+
+function stopAllMeleeSteps() {
+    activeMeleeAnims.forEach(anim => {
+        try { anim.cancel(); } catch (e) {}
+    });
+    activeMeleeAnims.clear();
+}
+
+// 💡 근접 스킬 시 시전자가 대상 바로 앞까지 이동해 머무른 뒤 복귀
+function performMeleeStep(attackerId, targetId, holdMs) {
+    const attacker = document.getElementById(attackerId);
+    const target = document.getElementById(targetId);
+    if (!attacker || !target) return;
+
+    const aRect = attacker.getBoundingClientRect();
+    const tRect = target.getBoundingClientRect();
+    if (aRect.width <= 0 || tRect.width <= 0) {
+        playAnim(attackerId, attackerId === 'battleMonsterImg' ? 'anim-attack-m' : 'anim-attack-p', 300);
+        return;
+    }
+
+    let dx = 0;
+    if (tRect.left >= aRect.left) {
+        dx = Math.max(40, (tRect.left - aRect.right) + 15);
+    } else {
+        dx = -Math.max(40, (aRect.left - tRect.right) + 15);
+    }
+
+    const totalMs = Math.max(550, Number(holdMs || 700) + 320);
+    const dashInRatio = Math.min(0.24, 160 / totalMs);
+    const dashOutRatio = Math.max(0.76, 1 - (160 / totalMs));
+
+    if (attacker._meleeAnim) {
+        try { attacker._meleeAnim.cancel(); } catch (e) {}
+    }
+
+    const anim = attacker.animate(
+        [
+            { transform: 'translateX(0px)', offset: 0 },
+            { transform: 'translateX(' + Math.round(dx) + 'px)', offset: dashInRatio },
+            { transform: 'translateX(' + Math.round(dx) + 'px)', offset: dashOutRatio },
+            { transform: 'translateX(0px)', offset: 1 }
+        ],
+        { duration: totalMs, easing: 'ease-in-out', fill: 'none' }
+    );
+
+    attacker._meleeAnim = anim;
+    activeMeleeAnims.add(anim);
+    anim.onfinish = () => {
+        activeMeleeAnims.delete(anim);
+        if (attacker._meleeAnim === anim) attacker._meleeAnim = null;
+    };
+    anim.oncancel = () => {
+        activeMeleeAnims.delete(anim);
+        if (attacker._meleeAnim === anim) attacker._meleeAnim = null;
+    };
+}
+
 // 💡 신규 추가: 스킬 이펙트(GIF / pixelfx 하이브리드) 재생 헬퍼 함수
 function playSkillEffect(targetId, gifUrl, duration, fxOpts = {}) {
     if (!gifUrl || String(gifUrl).trim() === '' || String(gifUrl) === 'undefined' || String(gifUrl) === 'null' || String(gifUrl) === 'false') return;
@@ -1245,7 +1321,6 @@ function playerTurnAuto() {
         if (usedSkill.ownerType === 'm1') attackAnimTarget = 'merc1BattleImg';
         else if (usedSkill.ownerType === 'm2') attackAnimTarget = 'merc2BattleImg';
     }
-    playAnim(attackAnimTarget, 'anim-attack-p', 300);
 
     let hitCount = 1;
     let hasDoubleHit = battleState.playerEffects.some(function (e) { return e.type === '더블히트'; });
@@ -1255,6 +1330,7 @@ function playerTurnAuto() {
     let mainSkillType = 'damage'; // 💡 신규: 스킬 본연의 타입 (effect_type)
     let multiplier = 1.0;
     let effectDelay = 0;
+    let skillMotion = 'cast';
 
     if (usedSkill) {
         // 스킬 주체에 따른 전투 로그 뱃지 구성
@@ -1275,12 +1351,16 @@ function playerTurnAuto() {
         const effectDuration = Number(usedSkill.duration) || 0;
         multiplier = Number(usedSkill.multiplier ?? usedSkill.muliplier ?? 1.0);
 
+        if (effectType === '2연격') hitCount = 2;
+        if (effectType === '3연격') hitCount = 3;
+
         // 🚨 스킬 이펙트 재생 및 딜레이 설정
         if (usedSkill.effect_url && String(usedSkill.effect_url).trim() !== '') {
             let eTime = Number(usedSkill.effect_time) || 1000;
             effectDelay = eTime;
             // mainSkillType이 'heal'이거나 'buff'면 스킬을 사용한 대상 위치에 이펙트 표시
             let isBuff = ['나', '자신', 'self', '본인', 'ally_single', 'ally_all'].includes(String(usedSkill.target_type).trim().toLowerCase()) || ['회복', '은신', '보호막', '광폭화', '마력집중', '회피증가', '재생', '더블히트'].includes(effectType) || mainSkillType === 'heal' || mainSkillType === 'buff';
+            skillMotion = resolveSkillMotion(usedSkill, isBuff);
 
             let effectTargetId = 'monster';
             if (isBuff) {
@@ -1288,11 +1368,26 @@ function playerTurnAuto() {
                 else if (usedSkill.ownerType === 'm2') effectTargetId = 'merc2EffectImg';
                 else effectTargetId = 'player';
             }
-            playSkillEffect(effectTargetId, usedSkill.effect_url, eTime);
-        }
 
-        if (effectType === '2연격') hitCount = 2;
-        if (effectType === '3연격') hitCount = 3;
+            if (skillMotion === 'melee') {
+                setTimeout(() => {
+                    if (battleState.isAutoRunning && !battleState.isFleeing) {
+                        playSkillEffect(effectTargetId, usedSkill.effect_url, eTime, { motion: 'melee', fromId: attackAnimTarget });
+                    }
+                }, 140);
+            } else {
+                playSkillEffect(effectTargetId, usedSkill.effect_url, eTime, { motion: skillMotion, fromId: attackAnimTarget });
+            }
+        }
+    }
+
+    if (skillMotion === 'melee') {
+        performMeleeStep(attackAnimTarget, 'battleMonsterImg', effectDelay + (250 * hitCount));
+    } else {
+        playAnim(attackAnimTarget, 'anim-attack-p', 300);
+    }
+
+    if (usedSkill) {
 
         // 🚨 회복, 버프, 디버프 연산도 이펙트가 터진 후(effectDelay) 적용
         setTimeout(() => {
@@ -1531,8 +1626,6 @@ function monsterTurnAuto() {
         return;
     }
 
-    playAnim('battleMonsterImg', 'anim-attack-m', 300);
-
     let usedSkill = null;
     let mIsSilenced = battleState.monsterEffects.some(e => e.type === '침묵'); // 💡 [수정] 몬스터 침묵 체크
 
@@ -1616,11 +1709,27 @@ function monsterTurnAuto() {
         const effectDuration = Number(usedSkill.duration) || 0;
 
         // 🚨 몬스터 스킬 이펙트 재생 (재생 시간 변수 저장)
+        let mMotion = 'cast';
         if (usedSkill.effect_url && String(usedSkill.effect_url).trim() !== '') {
             let eTime = Number(usedSkill.effect_time) || 1000;
             effectDelay = eTime;
             let isBuff = ['광폭화', '재생', '보호막'].includes(effectType);
-            playSkillEffect(isBuff ? 'monster' : 'player', usedSkill.effect_url, eTime, { flip: !isBuff });
+            mMotion = resolveSkillMotion(usedSkill, isBuff);
+
+            if (mMotion === 'melee') {
+                setTimeout(() => {
+                    if (battleState.isAutoRunning && !battleState.isFleeing) {
+                        playSkillEffect(isBuff ? 'monster' : 'player', usedSkill.effect_url, eTime, { flip: !isBuff, motion: 'melee', fromId: 'battleMonsterImg' });
+                    }
+                }, 140);
+            } else {
+                playSkillEffect(isBuff ? 'monster' : 'player', usedSkill.effect_url, eTime, { flip: !isBuff, motion: mMotion, fromId: 'battleMonsterImg' });
+            }
+        }
+        if (mMotion === 'melee') {
+            performMeleeStep('battleMonsterImg', 'battlePlayerBox', effectDelay);
+        } else {
+            playAnim('battleMonsterImg', 'anim-attack-m', 300);
         }
 
         // 버프/디버프 연산도 이펙트 종료 후 발동되도록 지연
@@ -1658,6 +1767,7 @@ function monsterTurnAuto() {
         }
         if (effectType === '방어관통') pDef = 0;
     } else {
+        playAnim('battleMonsterImg', 'anim-attack-m', 300);
         logBattle('<span style="color:#ff4d4d;">[적의 공격]</span> ' + critText);
         baseDmg = Math.floor(mAtk * critMult * sdMults.dmg);
     }
@@ -2811,11 +2921,10 @@ function raidPlayerTurnAuto() {
         }
     } else { logBattle('💬 침묵 상태!'); }
 
-    // 💡 컨테이너가 뒤집히지 않고 앞으로 돌진하는 전용 애니메이션 적용
-    playAnim(`partyMember_${p.uiIndex}`, 'anim-raid-attack', 300);
-
     let hitCount = p.effects.some(e => e.type === '더블히트') ? 2 : 1;
     let effectType = '없음'; let mainSkillType = 'damage'; let multiplier = 1.0; let effectDelay = 0;
+    let raidMotion = 'cast';
+    const raidAttackerId = `partyMember_${p.uiIndex}`;
 
     if (usedSkill) {
         logBattle(`<span style="color:var(--${p.studentData.blessing || 'Highlight'});">[스킬 발동]</span> ${p.name}: ${usedSkill.name}!`);
@@ -2824,14 +2933,35 @@ function raidPlayerTurnAuto() {
         multiplier = Number(usedSkill.multiplier) || Number(usedSkill.muliplier) || 1.0;
         const effectDuration = Number(usedSkill.duration) || 0;
 
+        if (effectType === '2연격') hitCount = 2;
+        if (effectType === '3연격') hitCount = 3;
+
         if (usedSkill.effect_url && String(usedSkill.effect_url).trim() !== '') {
             let eTime = Number(usedSkill.effect_time) || 1000;
             effectDelay = eTime;
             let isBuff = ['나', '자신', 'self', '본인', 'ally_single', 'ally_all'].includes(String(usedSkill.target_type).trim().toLowerCase()) || ['회복', '은신', '보호막', '광폭화', '마력집중', '회피증가', '재생', '더블히트'].includes(effectType) || mainSkillType === 'heal' || mainSkillType === 'buff';
-            playSkillEffect(isBuff ? 'partyEffect_' + p.uiIndex : 'monster', usedSkill.effect_url, effectDelay);
+            raidMotion = resolveSkillMotion(usedSkill, isBuff);
+
+            if (raidMotion === 'melee') {
+                setTimeout(() => {
+                    if (battleState.isAutoRunning && !battleState.isFleeing) {
+                        playSkillEffect(isBuff ? 'partyEffect_' + p.uiIndex : 'monster', usedSkill.effect_url, effectDelay, { motion: 'melee', fromId: raidAttackerId });
+                    }
+                }, 140);
+            } else {
+                playSkillEffect(isBuff ? 'partyEffect_' + p.uiIndex : 'monster', usedSkill.effect_url, effectDelay, { motion: raidMotion, fromId: raidAttackerId });
+            }
         }
-        if (effectType === '2연격') hitCount = 2;
-        if (effectType === '3연격') hitCount = 3;
+    }
+
+    if (raidMotion === 'melee') {
+        performMeleeStep(raidAttackerId, 'battleMonsterImg', effectDelay + (250 * hitCount));
+    } else {
+        // 💡 컨테이너가 뒤집히지 않고 앞으로 돌진하는 전용 애니메이션 적용
+        playAnim(raidAttackerId, 'anim-raid-attack', 300);
+    }
+
+    if (usedSkill) {
 
         setTimeout(() => {
             if (mainSkillType === 'heal' || effectType === '회복') {
@@ -3086,7 +3216,8 @@ function raidMonsterTurnAuto() {
         if (usedSkill.effect_url && String(usedSkill.effect_url).trim() !== '') {
             effectDelay = Number(usedSkill.effect_time) || 1000;
             let isBuff = ['광폭화', '재생', '보호막'].includes(effectType);
-            playSkillEffect(isBuff ? 'monster' : 'partyEffect_' + targetP.uiIndex, usedSkill.effect_url, effectDelay, { flip: !isBuff });
+            let rmMotion = resolveSkillMotion(usedSkill, isBuff);
+            playSkillEffect(isBuff ? 'monster' : 'partyEffect_' + targetP.uiIndex, usedSkill.effect_url, effectDelay, { flip: !isBuff, motion: rmMotion, fromId: 'battleMonsterImg' });
         }
 
         setTimeout(() => {
