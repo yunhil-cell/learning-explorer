@@ -1150,12 +1150,11 @@ function performMeleeStep(attackerId, targetId, holdMs) {
         return;
     }
 
-    let dx = 0;
-    if (tRect.left >= aRect.left) {
-        dx = Math.max(40, (tRect.left - aRect.right) + 15);
-    } else {
-        dx = -Math.max(40, (aRect.left - tRect.right) + 15);
-    }
+    const isToRight = tRect.left >= aRect.left;
+    const rawGap = isToRight ? (tRect.left - aRect.right) : (aRect.left - tRect.right);
+    const stopGap = Math.min(50, Math.max(18, rawGap * 0.25));
+    const moveDist = Math.max(20, rawGap - stopGap);
+    const dx = isToRight ? moveDist : -moveDist;
 
     const totalMs = Math.max(550, Number(holdMs || 700) + 320);
     const dashInRatio = Math.min(0.24, 160 / totalMs);
@@ -1374,7 +1373,7 @@ function playerTurnAuto() {
                     if (battleState.isAutoRunning && !battleState.isFleeing) {
                         playSkillEffect(effectTargetId, usedSkill.effect_url, eTime, { motion: 'melee', fromId: attackAnimTarget });
                     }
-                }, 140);
+                }, 170);
             } else {
                 playSkillEffect(effectTargetId, usedSkill.effect_url, eTime, { motion: skillMotion, fromId: attackAnimTarget });
             }
@@ -1721,7 +1720,7 @@ function monsterTurnAuto() {
                     if (battleState.isAutoRunning && !battleState.isFleeing) {
                         playSkillEffect(isBuff ? 'monster' : 'player', usedSkill.effect_url, eTime, { flip: !isBuff, motion: 'melee', fromId: 'battleMonsterImg' });
                     }
-                }, 140);
+                }, 170);
             } else {
                 playSkillEffect(isBuff ? 'monster' : 'player', usedSkill.effect_url, eTime, { flip: !isBuff, motion: mMotion, fromId: 'battleMonsterImg' });
             }
@@ -2947,7 +2946,7 @@ function raidPlayerTurnAuto() {
                     if (battleState.isAutoRunning && !battleState.isFleeing) {
                         playSkillEffect(isBuff ? 'partyEffect_' + p.uiIndex : 'monster', usedSkill.effect_url, effectDelay, { motion: 'melee', fromId: raidAttackerId });
                     }
-                }, 140);
+                }, 170);
             } else {
                 playSkillEffect(isBuff ? 'partyEffect_' + p.uiIndex : 'monster', usedSkill.effect_url, effectDelay, { motion: raidMotion, fromId: raidAttackerId });
             }
